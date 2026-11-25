@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="public/css/dashboard.css?v=20261113_discord">
 
   <!-- Estilos globales de Administración (sidebar claro gris azulado / oscuro grafito) -->
-  <link rel="stylesheet" href="public/css/admin-global.css?v=20261101_panel_bg">
+  <link rel="stylesheet" href="public/css/admin-global.css?v=20261125_responsive">
 
   <!-- Estilos específicos del Dashboard -->
   <link rel="stylesheet" href="public/css/admin-dashboard.css?v=20261106_kpi4">
@@ -47,11 +47,11 @@
   <div class="dashboard-main-wrapper">
 
     <!-- NAVBAR SUPERIOR DEL ADMINISTRADOR -->
-    <header class="topbar-header px-4 py-3 sticky-top">
+    <header class="topbar-header px-3 px-md-4 py-3 sticky-top">
       <div class="d-flex align-items-center justify-content-between gap-3">
         
-        <!-- Toggle de Sidebar + Título / Buscador -->
-        <div class="d-flex align-items-center gap-3 flex-grow-1" style="max-width: 650px;">
+        <!-- Toggle de Sidebar + Título -->
+        <div class="d-flex align-items-center gap-3 flex-grow-1">
           <button id="btnToggleSidebar" class="btn btn-light border text-secondary p-2 rounded-3" title="Expandir/Contraer menú lateral">
             <i class="bi bi-layout-sidebar fs-5"></i>
           </button>
@@ -60,12 +60,6 @@
           <div class="d-none d-sm-block me-2">
             <h1 class="h6 fw-bold mb-0 text-dark" style="text-shadow: none;">Panel de Administración</h1>
             <span class="text-muted small" style="font-size: 0.72rem;">StudyMatch • Resumen General</span>
-          </div>
-
-          <!-- Buscador Global Rápido de Administración -->
-          <div class="position-relative flex-grow-1">
-            <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary"></i>
-            <input type="text" id="adminSearchInput" class="form-control rounded-pill ps-5 bg-light border-0 shadow-none py-2" placeholder="Buscar alumnos, tutores, materias...">
           </div>
         </div>
 
@@ -332,7 +326,7 @@
       <div class="d-flex">
         <div class="toast-body d-flex align-items-center gap-2">
           <i class="bi bi-check-circle-fill text-success fs-5"></i>
-          <span id="toastAdminMessage">Acción completada con éxito.</span>
+          <span id="toastAdminMessage" data-toast-mensaje>Acción completada con éxito.</span>
         </div>
         <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
       </div>
@@ -344,66 +338,16 @@
        ========================================================================== -->
   <!-- Bootstrap 5.3.3 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="public/js/sidebar.js?v=20261125_admin"></script>
+  <script src="public/js/admin.js?v=20261125_admin"></script>
   <!-- Chart.js 4.4.3 (gráficos de torta) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
   <script>
     // ==========================================
-    // 1. Modo Claro / Modo Oscuro
+    // 2. Menú lateral
     // ==========================================
-    function aplicarTema(tema) {
-      document.documentElement.setAttribute('data-bs-theme', tema);
-      localStorage.setItem('study-match-theme', tema);
-      const icon = document.getElementById('themeIcon');
-      if (icon) {
-        if (tema === 'dark') {
-          icon.className = 'bi bi-sun-fill text-warning';
-        } else {
-          icon.className = 'bi bi-moon-stars text-secondary';
-        }
-      }
-      actualizarColoresGraficos();
-    }
-
-    function toggleTemaModo() {
-      const temaActual = document.documentElement.getAttribute('data-bs-theme') || 'light';
-      const nuevoTema = (temaActual === 'dark') ? 'light' : 'dark';
-      aplicarTema(nuevoTema);
-      mostrarToast(`Modo ${nuevoTema === 'dark' ? 'oscuro' : 'claro'} activado`);
-    }
-
-    // ==========================================
-    // 2. Colapso / Expansión del Sidebar (Con memoria en localStorage)
-    // ==========================================
-    const sidebar = document.getElementById('mainSidebar');
-    const btnToggleSidebar = document.getElementById('btnToggleSidebar');
-
-    function toggleSidebar() {
-      sidebar.classList.toggle('collapsed');
-      const isCollapsed = sidebar.classList.contains('collapsed');
-      document.body.classList.toggle('sidebar-is-collapsed', isCollapsed);
-      localStorage.setItem('study-match-admin-sidebar-collapsed', isCollapsed ? 'true' : 'false');
-    }
-
-    if (btnToggleSidebar) btnToggleSidebar.addEventListener('click', toggleSidebar);
-
-    if (localStorage.getItem('study-match-admin-sidebar-collapsed') === 'true') {
-      sidebar.classList.add('collapsed');
-      document.body.classList.add('sidebar-is-collapsed');
-    }
-
-    // ==========================================
-    // 3. Notificaciones Toast Rápidas
-    // ==========================================
-    function mostrarToast(mensaje) {
-      const toastEl = document.getElementById('toastAdmin');
-      const toastMsg = document.getElementById('toastAdminMessage');
-      if (toastEl && toastMsg) {
-        toastMsg.textContent = mensaje;
-        const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3500 });
-        toast.show();
-      }
-    }
+    // El menú lateral (contraer en escritorio, desplegable en celular) lo maneja public/js/sidebar.js
 
     // ==========================================
     // 4. Gráficos de torta (datos reales calculados en PHP)
@@ -432,6 +376,8 @@
     function bordesGrafico(colores) {
       return esModoOscuro() ? '#1e293b' : colores.map(function (c) { return oscurecer(c, 0.6); });
     }
+
+    window.alCambiarTema = function () { actualizarColoresGraficos(); };   // lo llama admin.js al cambiar el tema
 
     function actualizarColoresGraficos() {
       graficosCreados.forEach(function (chart) {
@@ -501,8 +447,6 @@
 
     // Inicialización al cargar la página
     document.addEventListener('DOMContentLoaded', () => {
-      const temaGuardado = localStorage.getItem('study-match-theme') || 'light';
-      aplicarTema(temaGuardado);
       crearGraficos();
     });
   </script>

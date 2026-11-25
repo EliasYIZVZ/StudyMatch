@@ -1,5 +1,5 @@
 <?php defined('APP_PATH') || exit('Acceso denegado.'); ?>
-<?php /* Modales de perfil (editar datos, foto, Discord) y toast de confirmación. Lógica en public/js/perfil.js */ ?>
+<?php /* Modales de perfil (editar datos y foto) y toast de confirmación. Lógica en public/js/perfil.js */ ?>
 <?php
 /**
  * $perfilRol (opcional): 'alumno' (por defecto) o 'tutor'. Solo cambia textos y colores.
@@ -158,47 +158,6 @@ $avataresPerfil = require APP_PATH . '/config/avatares.php';
     </div>
   </div>
 
-  <!-- ==========================================================================
-       MODAL 3: DISCORD Y SALAS DE ESTUDIO
-       ========================================================================== -->
-  <div class="modal fade" id="modalDiscordConfig" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content rounded-4 border-0 shadow-lg">
-        <div class="modal-header border-bottom px-4 pt-4 pb-3">
-          <div class="d-flex align-items-center gap-2">
-            <div class="p-2 rounded-3 text-white" style="background-color: #2563eb;">
-              <i class="bi bi-discord fs-5"></i>
-            </div>
-            <div>
-              <h5 class="modal-title fw-bold text-dark">Comunidad de Discord UTN</h5>
-              <p class="text-secondary small mb-0">Canales de voz y salas de estudio compartidas</p>
-            </div>
-          </div>
-          <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-        </div>
-        <div class="modal-body p-4">
-          <div class="p-3 rounded-3 mb-3 border d-flex align-items-center justify-content-between" style="background-color: #f5f6fe;">
-            <div class="d-flex align-items-center gap-3">
-              <i class="bi bi-broadcast fs-3" style="color: #2563eb;"></i>
-              <div>
-                <span class="d-block fw-bold text-dark small">Servidor Oficial Study Match</span>
-                <span class="text-muted" style="font-size: 0.75rem;">+250 estudiantes en línea ahora</span>
-              </div>
-            </div>
-            <span class="badge bg-success rounded-pill px-2.5 py-1 small">Conectado</span>
-          </div>
-          <p class="text-secondary small">
-            Al realizar un match con un tutor, se les asigna automáticamente una sala privada de audio y video en nuestro servidor de Discord para compartir pantalla y resolver dudas.
-          </p>
-        </div>
-        <div class="modal-footer border-top px-4 py-3 bg-light rounded-bottom-4">
-          <button type="button" class="btn btn-primary w-100 rounded-pill fw-semibold shadow-sm" data-bs-dismiss="modal">
-            Entendido
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- TOAST FLOTANTE DE NOTIFICACIÓN -->
   <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">

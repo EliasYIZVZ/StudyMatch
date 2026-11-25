@@ -65,9 +65,11 @@ StudyMatch/
 ├── public/                # Archivos accesibles directamente
 │   ├── *.html             # Páginas públicas estáticas
 │   ├── css/  js/  img/
-└── sql/
-    ├── studymatch_db.sql         # Script único de creación de la base de datos
-    └── datos_oferta_tutoria.sql  # Datos de prueba (opcional)
+├── docs/                  # Documentación y datos de prueba (bloqueada por web)
+└── sql/                   # Scripts de base de datos (bloqueada por web)
+    ├── studymatch_db.sql                 # Script único de creación de la base de datos
+    ├── datos_oferta_tutoria.sql          # Datos de prueba: 3 tutores con ofertas (opcional)
+    └── seed_1…3_*.sql                    # Datos de prueba: tutores, administrador y usuarios sin tutorías
 ```
 
 ### Base de datos
@@ -204,7 +206,7 @@ En cambio, desde los `.html` de `public/` se usa `../index.php?r=...` para volve
 - Consultas SQL **solo en los modelos** y siempre con sentencias preparadas (PDO).
 - Los controladores no imprimen HTML: usan `render()`, `redirect()` o `json()`.
 - Escapar todo dato dinámico en las vistas con `Vista::e($valor)` (o `htmlspecialchars($valor, ENT_QUOTES, 'UTF-8')`). Para texto de usuarios con links, usar `Vista::enlazar()`.
-- Los menús laterales son parciales (`partials/sidebar-alumno.php`, `partials/sidebar-tutor.php`): se incluyen definiendo antes `$sidebarActivo`. `Controller::render()` les agrega los contadores de mensajes sin leer y solicitudes pendientes.
+- Los menús laterales son parciales (`partials/sidebar-alumno.php`, `partials/sidebar-tutor.php` y `partials/sidebar-admin.php`; el del admin recibe sus contadores de `AdminController::renderAdmin()`). El comportamiento desplegable en celular está en `public/js/sidebar.js`; el tema claro/oscuro y los avisos del admin, en `public/js/admin.js`. Los de alumno y tutor se incluyen definiendo antes `$sidebarActivo`, y `Controller::render()` les agrega los contadores de mensajes sin leer y solicitudes pendientes.
 - Después de un POST exitoso, redirigir con código **303** (patrón Post/Redirect/Get).
 
 ---
@@ -212,7 +214,7 @@ En cambio, desde los `.html` de `public/` se usa `../index.php?r=...` para volve
 ## Pendientes conocidos
 
 - Algunas páginas del área privada todavía muestran datos estáticos de ejemplo.
-- **Panel admin:** *Usuarios*, *Salas públicas* y *Reportes* leen y escriben en la base (modelos `User`, `SalaPublica` y `Reporte`; tablas `usuarios`, `salas_publicas`, `reportes` y `auditoria`). Un reporte guarda qué se reportó (`sala`, `tutoria`, `mensaje`, `tutor` o `alumno`), el usuario responsable y una copia del contenido; al finalizarlo, el admin inactiva a ese usuario (o suspende la sala) y puede reactivarlo desde *Gestión de usuarios*. Un usuario inactivo no puede iniciar sesión y, si ya estaba conectado, el Router le cierra la sesión en su próxima petición. El resumen (dashboard) y las materias siguen con datos simulados en los métodos `datos*()` de `AdminController`. Las tablas nuevas están en `sql/studymatch_db.sql`; si tu base es anterior, creá `auditoria`, `reportes` y `salas_publicas` con ese script.
+- **Panel admin:** todas las vistas (*Resumen*, *Usuarios*, *Materias*, *Salas públicas* y *Reportes*) leen y escriben en la base (modelos `MetricasAdmin`, `User`, `Materia`, `SalaPublica` y `Reporte`; tablas `usuarios`, `salas_publicas`, `reportes` y `auditoria`). Un reporte guarda qué se reportó (`sala`, `tutoria`, `mensaje`, `tutor` o `alumno`), el usuario responsable y una copia del contenido; al finalizarlo, el admin inactiva a ese usuario (o suspende la sala) y puede reactivarlo desde *Gestión de usuarios*. Un usuario inactivo no puede iniciar sesión y, si ya estaba conectado, el Router le cierra la sesión en su próxima petición. Las tablas nuevas están en `sql/studymatch_db.sql`; si tu base es anterior, creá `auditoria`, `reportes` y `salas_publicas` con ese script.
 - El enlace "¿Olvidaste tu contraseña?" apunta a `public/recuperar.html`, que aún no existe.
 - El formulario de contacto muestra sus errores como texto plano.
 - Los formularios no tienen protección CSRF.

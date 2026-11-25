@@ -21,14 +21,6 @@
   transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-.auth-link {
-  transition: color 0.2s ease;
-}
-.auth-link:hover {
-  color: var(--bs-primary-hover) !important;
-  text-decoration: underline !important;
-}
-
 /* 2. Controles de Formulario */
 .auth-card .form-control,
 .auth-card .form-select,

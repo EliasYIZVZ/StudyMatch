@@ -29,10 +29,10 @@
   <link rel="stylesheet" href="public/css/dashboard.css?v=20261113_discord">
 
   <!-- Estilos globales de Administración (sidebar claro gris azulado / oscuro grafito) -->
-  <link rel="stylesheet" href="public/css/admin-global.css?v=20261101_panel_bg">
+  <link rel="stylesheet" href="public/css/admin-global.css?v=20261125_responsive">
 
   <!-- Estilos específicos de Salas Públicas (Modo Claro y Oscuro) -->
-  <link rel="stylesheet" href="public/css/admin-salas.css?v=20261029_v3">
+  <link rel="stylesheet" href="public/css/admin-salas.css?v=20261125_icono">
 </head>
 <body class="dashboard-body" data-role="admin">
 
@@ -47,7 +47,7 @@
   <div class="dashboard-main-wrapper">
 
     <!-- NAVBAR SUPERIOR DEL ADMINISTRADOR -->
-    <header class="topbar-header px-4 py-3 sticky-top">
+    <header class="topbar-header px-3 px-md-4 py-3 sticky-top">
       <div class="d-flex align-items-center justify-content-between gap-3">
         
         <!-- Toggle de Sidebar + Título / Breadcrumb -->
@@ -122,7 +122,7 @@
            style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #312e81 100%);">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
           <div>
-            <span class="badge rounded-pill px-3 py-1 small fw-semibold mb-2 d-inline-flex align-items-center gap-1.5"
+            <span class="badge rounded-pill px-3 py-1 small fw-semibold mb-2 d-inline-flex align-items-center gap-2"
                   style="background-color: rgba(88, 101, 242, 0.25); color: #c7d2fe; border: 1px solid rgba(88, 101, 242, 0.4);">
               <i class="bi bi-discord"></i> Conectadas a Discord
             </span>
@@ -137,9 +137,9 @@
           <!-- Métricas y Contador Visual Destacado (Sin cantidad de participantes) -->
           <div class="d-flex align-items-center gap-2 flex-wrap">
             
-            <!-- Contador visual destacado de "Salas Activas" con pulso verde -->
+            <!-- Contador visual destacado de "Salas Activas" -->
             <div class="bg-success-subtle text-success border border-success border-opacity-25 rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 shadow-sm">
-              <span class="live-dot pulse-success"></span>
+              <i class="bi bi-check-circle-fill"></i>
               <span class="fw-bold small" style="font-size: 0.82rem;">
                 <span id="badgeContadorActivas"><?= $salasActivas; ?></span> Salas Activas
               </span>
@@ -210,7 +210,7 @@
       <!-- ====================================================================
            3. LISTADO DE TARJETAS DE SALAS (DISEÑO HORIZONTAL / LIMITADO A 5 POR VISTA)
            ==================================================================== -->
-      <div id="contenedorSalas" class="d-flex flex-column gap-3">
+      <div id="contenedorSalas" class="d-flex flex-column gap-4">
         
         <?php foreach ($salas as $sala): ?>
           <?php
@@ -219,13 +219,14 @@
           <div class="sala-card p-3 p-md-4 shadow-sm <?= !$esActiva ? 'sala-suspendida' : ''; ?>" 
                id="card-sala-<?= $sala['id_sala']; ?>"
                data-estado="<?= $sala['estado']; ?>"
+               data-discord-url="<?= htmlspecialchars($sala['discord_url']); ?>"
                data-titulo="<?= htmlspecialchars(strtolower($sala['titulo'])); ?>"
                data-creador="<?= htmlspecialchars(strtolower($sala['creador'])); ?>">
             
-            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 gap-lg-4">
               
               <!-- SECCIÓN IZQUIERDA: ICONO DISCORD + INFORMACIÓN DE LA SALA -->
-              <div class="d-flex align-items-start gap-3 flex-grow-1 overflow-hidden">
+              <div class="sala-info d-flex align-items-start gap-3 flex-grow-1">
                 
                 <!-- Icono distintivo de Discord con su color característico (#5865F2) -->
                 <div class="discord-icon-badge" title="Canal de voz / texto en Discord">
@@ -236,21 +237,21 @@
                 <div class="flex-grow-1 overflow-hidden">
                   
                   <!-- Fila superior: Badge de Canal + Badge de Estado Visible -->
-                  <div class="d-flex align-items-center flex-wrap gap-2 mb-1.5">
+                  <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
                     
                     <!-- Badge del canal de Discord -->
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 small fw-semibold">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill py-1 small fw-semibold">
                       <i class="bi bi-discord me-1"></i>Canal de Discord
                     </span>
 
                     <!-- Badge de estado visible en cada tarjeta (Activa / Suspendida) -->
                     <?php if ($esActiva): ?>
-                      <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 small fw-semibold d-inline-flex align-items-center gap-1.5 badge-estado-slot">
-                        <span class="live-dot pulse-success"></span>
+                      <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-1 small fw-semibold d-inline-flex align-items-center gap-2 badge-estado-slot">
+                        <i class="bi bi-check-circle-fill"></i>
                         <span>Activa</span>
                       </span>
                     <?php else: ?>
-                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1 small fw-semibold d-inline-flex align-items-center gap-1.5 badge-estado-slot">
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill py-1 small fw-semibold d-inline-flex align-items-center gap-2 badge-estado-slot">
                         <i class="bi bi-slash-circle-fill"></i>
                         <span>Suspendida</span>
                       </span>
@@ -266,12 +267,12 @@
                   </div>
 
                   <!-- Título de la sala -->
-                  <h5 class="h6 fw-bold mb-1 text-dark sala-titulo-slot text-truncate">
+                  <h5 class="h6 fw-bold mb-2 text-dark sala-titulo-slot text-truncate">
                     <?= htmlspecialchars($sala['titulo']); ?>
                   </h5>
 
                   <!-- Descripción breve -->
-                  <p class="text-secondary small mb-2 line-clamp-2" style="font-size: 0.82rem; line-height: 1.4;">
+                  <p class="text-secondary small mb-3 line-clamp-2" style="font-size: 0.82rem; line-height: 1.4;">
                     <?= htmlspecialchars($sala['descripcion']); ?>
                   </p>
 
@@ -279,7 +280,7 @@
                   <div class="d-flex align-items-center flex-wrap gap-3 text-muted small" style="font-size: 0.78rem;">
                     
                     <!-- Nombre del creador con su avatar y rol -->
-                    <div class="d-flex align-items-center gap-1.5">
+                    <div class="d-flex align-items-center gap-2">
                       <div class="avatar-creator">
                         <?= htmlspecialchars($sala['creador_avatar']); ?>
                       </div>
@@ -310,7 +311,7 @@
               </div>
 
               <!-- SECCIÓN DERECHA: COLUMNA DE BOTONES DE ACCIÓN POR SALA -->
-              <div class="d-flex flex-row flex-lg-column align-items-end justify-content-end gap-2 flex-shrink-0 pt-2 pt-lg-0 border-top border-lg-0">
+              <div class="sala-acciones d-flex flex-row flex-lg-column align-items-stretch justify-content-center gap-2 gap-lg-3 flex-shrink-0">
                 
                 <!-- Botón [Unirse] (con enlace externo simulado a Discord) -->
                 <?php if ($esActiva): ?>
@@ -337,7 +338,7 @@
                 <div class="btn-moderacion-container">
                   <?php if ($esActiva): ?>
                     <button type="button" 
-                            class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1.5"
+                            class="btn btn-outline-danger btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-2"
                             onclick="abrirModalSuspension(<?= htmlspecialchars(json_encode($sala)); ?>)"
                             title="Desactivar o suspender sala por reportes de usuarios">
                       <i class="bi bi-slash-circle"></i>
@@ -345,7 +346,7 @@
                     </button>
                   <?php else: ?>
                     <button type="button" 
-                            class="btn btn-outline-success btn-sm rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1.5"
+                            class="btn btn-outline-success btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-2"
                             onclick="reactivarSala(<?= $sala['id_sala']; ?>, '<?= addslashes($sala['titulo']); ?>')"
                             title="Reactivar y habilitar sala en el catálogo público">
                       <i class="bi bi-arrow-clockwise"></i>
@@ -477,7 +478,7 @@
 
           <div class="modal-footer border-top px-4 py-3 bg-light rounded-bottom-4">
             <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-sm">
+            <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold d-inline-flex align-items-center gap-2 shadow-sm">
               <i class="bi bi-shield-x"></i>
               <span>Confirmar Suspensión</span>
             </button>
@@ -494,7 +495,7 @@
       <div class="d-flex">
         <div class="toast-body d-flex align-items-center gap-2">
           <i class="bi bi-check-circle-fill text-success fs-5" id="toastAdminSalasIcon"></i>
-          <span id="toastAdminSalasMsg">Acción procesada con éxito.</span>
+          <span id="toastAdminSalasMsg" data-toast-mensaje>Acción procesada con éxito.</span>
         </div>
         <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
       </div>
@@ -506,57 +507,19 @@
        ========================================================================== -->
   <!-- Bootstrap 5.3.3 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="public/js/sidebar.js?v=20261125_admin"></script>
+  <script src="public/js/admin.js?v=20261125_admin"></script>
 
   <script>
-    // ==========================================
-    // 1. Alternador de Modo Claro / Oscuro
-    // ==========================================
-    function aplicarTema(tema) {
-      document.documentElement.setAttribute('data-bs-theme', tema);
-      localStorage.setItem('study-match-theme', tema);
-      const icon = document.getElementById('themeIcon');
-      if (icon) {
-        if (tema === 'dark') {
-          icon.className = 'bi bi-sun-fill text-warning';
-        } else {
-          icon.className = 'bi bi-moon-stars text-secondary';
-        }
-      }
-    }
-
-    function toggleTemaModo() {
-      const temaActual = document.documentElement.getAttribute('data-bs-theme') || 'light';
-      const nuevoTema = (temaActual === 'dark') ? 'light' : 'dark';
-      aplicarTema(nuevoTema);
-      mostrarToast(`Modo ${nuevoTema === 'dark' ? 'oscuro' : 'claro'} activado`);
-    }
-
-    // Inicializar icono de tema según el estado actual
+    // Paginación inicial de la lista
     document.addEventListener('DOMContentLoaded', () => {
-      const temaGuardado = localStorage.getItem('study-match-theme') || 'light';
-      aplicarTema(temaGuardado);
       actualizarPaginacion();
     });
 
     // ==========================================
     // 2. Colapso / Expansión del Sidebar
     // ==========================================
-    const sidebar = document.getElementById('mainSidebar');
-    const btnToggleSidebar = document.getElementById('btnToggleSidebar');
-
-    function toggleSidebar() {
-      sidebar.classList.toggle('collapsed');
-      const isCollapsed = sidebar.classList.contains('collapsed');
-      document.body.classList.toggle('sidebar-is-collapsed', isCollapsed);
-      localStorage.setItem('study-match-admin-sidebar-collapsed', isCollapsed ? 'true' : 'false');
-    }
-
-    if (btnToggleSidebar) btnToggleSidebar.addEventListener('click', toggleSidebar);
-
-    if (localStorage.getItem('study-match-admin-sidebar-collapsed') === 'true') {
-      sidebar.classList.add('collapsed');
-      document.body.classList.add('sidebar-is-collapsed');
-    }
+    // El menú lateral (contraer en escritorio, desplegable en celular) lo maneja public/js/sidebar.js
 
     // ==========================================
     // 3. Paginación de Salas (Máximo 5 por vista)
@@ -739,7 +702,7 @@
             // Actualizar badge de estado
             const badgeSlot = card.querySelector('.badge-estado-slot');
             if (badgeSlot) {
-              badgeSlot.className = 'badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2.5 py-1 small fw-semibold d-inline-flex align-items-center gap-1.5 badge-estado-slot';
+              badgeSlot.className = 'badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill py-1 small fw-semibold d-inline-flex align-items-center gap-2 badge-estado-slot';
               badgeSlot.innerHTML = '<i class="bi bi-slash-circle-fill"></i><span>Suspendida</span>';
             }
 
@@ -757,7 +720,7 @@
             if (btnContainer) {
               btnContainer.innerHTML = `
                 <button type="button" 
-                        class="btn btn-outline-success btn-sm rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1.5"
+                        class="btn btn-outline-success btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-2"
                         onclick="reactivarSala(${id}, '${salaSeleccionadaParaSuspender.titulo.replace(/'/g, "\\'")}')"
                         title="Reactivar sala">
                   <i class="bi bi-arrow-clockwise"></i>
@@ -810,8 +773,8 @@
             // Actualizar badge de estado
             const badgeSlot = card.querySelector('.badge-estado-slot');
             if (badgeSlot) {
-              badgeSlot.className = 'badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-1 small fw-semibold d-inline-flex align-items-center gap-1.5 badge-estado-slot';
-              badgeSlot.innerHTML = '<span class="live-dot pulse-success"></span><span>Activa</span>';
+              badgeSlot.className = 'badge bg-success-subtle text-success border border-success-subtle rounded-pill py-1 small fw-semibold d-inline-flex align-items-center gap-2 badge-estado-slot';
+              badgeSlot.innerHTML = '<i class="bi bi-check-circle-fill"></i><span>Activa</span>';
             }
 
             // Actualizar botón Unirse (habilitarlo)
@@ -819,7 +782,7 @@
             if (btnUnirse) {
               btnUnirse.className = 'btn btn-discord btn-sm rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 shadow-sm btn-unirse-slot';
               btnUnirse.innerHTML = '<i class="bi bi-discord"></i><span>Unirse a Discord</span><i class="bi bi-box-arrow-up-right small"></i>';
-              btnUnirse.setAttribute('href', 'https://discord.gg/studymatch');
+              btnUnirse.setAttribute('href', card.getAttribute('data-discord-url') || '#');
               btnUnirse.setAttribute('target', '_blank');
               btnUnirse.removeAttribute('disabled');
             }
@@ -830,7 +793,7 @@
               const salaObj = { id_sala: id, titulo: titulo };
               btnContainer.innerHTML = `
                 <button type="button" 
-                        class="btn btn-outline-danger btn-sm rounded-pill px-3 py-1.5 d-inline-flex align-items-center gap-1.5"
+                        class="btn btn-outline-danger btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-2"
                         onclick='abrirModalSuspension(${JSON.stringify(salaObj)})'
                         title="Suspender sala">
               <i class="bi bi-slash-circle"></i>
@@ -881,18 +844,6 @@
       if (elFiltroSuspendidas) elFiltroSuspendidas.textContent = suspendidas;
     }
 
-    // ==========================================
-    // 8. Toast de Notificación
-    // ==========================================
-    function mostrarToast(mensaje) {
-      const toastEl = document.getElementById('toastAdminSalas');
-      const toastMsg = document.getElementById('toastAdminSalasMsg');
-      if (toastEl && toastMsg) {
-        toastMsg.textContent = mensaje;
-        const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3000 });
-        toast.show();
-      }
-    }
   </script>
 </body>
 </html>

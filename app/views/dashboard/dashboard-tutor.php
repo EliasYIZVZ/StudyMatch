@@ -106,12 +106,6 @@
                   <span>Cambiar foto de perfil</span>
                 </a>
               </li>
-              <li>
-                <a class="dropdown-item rounded-3 py-2 d-flex align-items-center gap-2" href="#" data-bs-toggle="modal" data-bs-target="#modalDiscordConfig">
-                  <i class="bi bi-discord fs-6" style="color: #2563eb;"></i>
-                  <span>Vincular Discord UTN</span>
-                </a>
-              </li>
               <li><hr class="dropdown-divider my-1"></li>
               <li>
                 <a class="dropdown-item text-danger rounded-3 py-2 d-flex align-items-center gap-2" href="index.php?r=logout">

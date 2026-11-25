@@ -1,2 +1,13 @@
 DirectoryIndex index.php
 Options -Indexes
+
+# README y configuración del editor: no se sirven por web.
+<FilesMatch "^(README\.md|\.vscode)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+  </IfModule>
+</FilesMatch>

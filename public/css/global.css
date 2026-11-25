@@ -106,12 +106,6 @@ body.page-contacto {
   }
 }
 
-body.page-programming {
-  background: 
-    linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(248, 250, 252, 0.73) 40%, rgba(224, 242, 254, 0.76) 100%),
-    url('../img/bg-programming.jpg') no-repeat center center / cover fixed;
-}
-
 /* Insignia UTN compartida */
 .badge-utn {
   background: rgba(22, 119, 200, 0.07);
@@ -404,12 +398,6 @@ body.page-programming {
   background:
     linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(15, 23, 42, 0.90) 50%, rgba(12, 74, 110, 0.72) 100%) no-repeat center / cover fixed,
     url('../img/Utn_ia6.jfif') no-repeat center 28% / cover fixed;
-}
-
-[data-bs-theme="dark"] body.page-programming {
-  background: 
-    linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(15, 23, 42, 0.90) 50%, rgba(12, 74, 110, 0.72) 100%),
-    url('../img/bg-programming.jpg') no-repeat center center / cover fixed;
 }
 
 [data-bs-theme="dark"] h1,

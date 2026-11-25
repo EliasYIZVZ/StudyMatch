@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="public/css/dashboard.css?v=20261113_discord">
 
   <!-- Estilos globales de Administración (sidebar claro gris azulado / oscuro grafito) -->
-  <link rel="stylesheet" href="public/css/admin-global.css?v=20261101_panel_bg">
+  <link rel="stylesheet" href="public/css/admin-global.css?v=20261125_responsive">
 
   <!-- Estilos específicos de Gestión de Usuarios -->
   <link rel="stylesheet" href="public/css/admin-usuarios.css?v=20261104_fotos">
@@ -47,7 +47,7 @@
   <div class="dashboard-main-wrapper">
 
     <!-- NAVBAR SUPERIOR DEL ADMINISTRADOR -->
-    <header class="topbar-header px-4 py-3 sticky-top">
+    <header class="topbar-header px-3 px-md-4 py-3 sticky-top">
       <div class="d-flex align-items-center justify-content-between gap-3">
         
         <!-- Toggle de Sidebar + Título / Breadcrumb -->
@@ -141,7 +141,7 @@
       <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
         
         <!-- BARRA SUPERIOR DE ACCIONES: BUSCADOR Y FILTROS RÁPIDOS -->
-        <div class="p-3.5 px-4 border-bottom">
+        <div class="px-4 py-3 border-bottom">
           <div class="row g-3 align-items-center justify-content-between">
             
             <!-- Buscador Rápido -->
@@ -152,7 +152,7 @@
                        id="userSearchInput" 
                        class="form-control rounded-pill ps-5 py-2 search-input-wide shadow-none" 
                        style="font-size: 0.88rem;" 
-                       placeholder="Buscar por nombre, legajo o correo...">
+                       placeholder="Buscar por nombre o correo...">
               </div>
             </div>
 
@@ -414,7 +414,7 @@
       <div class="d-flex">
         <div class="toast-body d-flex align-items-center gap-2">
           <i class="bi bi-check-circle-fill text-success fs-5"></i>
-          <span id="toastAdminUsersMsg">Acción procesada correctamente.</span>
+          <span id="toastAdminUsersMsg" data-toast-mensaje>Acción procesada correctamente.</span>
         </div>
         <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
       </div>
@@ -426,50 +426,14 @@
        ========================================================================== -->
   <!-- Bootstrap 5.3.3 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="public/js/sidebar.js?v=20261125_admin"></script>
+  <script src="public/js/admin.js?v=20261125_admin"></script>
 
   <script>
     // ==========================================
-    // 1. Modo Claro / Oscuro
-    // ==========================================
-    function aplicarTema(tema) {
-      document.documentElement.setAttribute('data-bs-theme', tema);
-      localStorage.setItem('study-match-theme', tema);
-      const icon = document.getElementById('themeIcon');
-      if (icon) {
-        if (tema === 'dark') {
-          icon.className = 'bi bi-sun-fill text-warning';
-        } else {
-          icon.className = 'bi bi-moon-stars text-secondary';
-        }
-      }
-    }
-
-    function toggleTemaModo() {
-      const temaActual = document.documentElement.getAttribute('data-bs-theme') || 'light';
-      const nuevoTema = (temaActual === 'dark') ? 'light' : 'dark';
-      aplicarTema(nuevoTema);
-      mostrarToast(`Modo ${nuevoTema === 'dark' ? 'oscuro' : 'claro'} activado`);
-    }
-
-    // ==========================================
     // 2. Colapso / Expansión del Sidebar
     // ==========================================
-    const sidebar = document.getElementById('mainSidebar');
-    const btnToggleSidebar = document.getElementById('btnToggleSidebar');
-
-    function toggleSidebar() {
-      sidebar.classList.toggle('collapsed');
-      const isCollapsed = sidebar.classList.contains('collapsed');
-      document.body.classList.toggle('sidebar-is-collapsed', isCollapsed);
-      localStorage.setItem('study-match-admin-sidebar-collapsed', isCollapsed ? 'true' : 'false');
-    }
-
-    if (btnToggleSidebar) btnToggleSidebar.addEventListener('click', toggleSidebar);
-
-    if (localStorage.getItem('study-match-admin-sidebar-collapsed') === 'true') {
-      sidebar.classList.add('collapsed');
-      document.body.classList.add('sidebar-is-collapsed');
-    }
+    // El menú lateral (contraer en escritorio, desplegable en celular) lo maneja public/js/sidebar.js
 
     // ==========================================
     // 3. Buscador en Tiempo Real por Nombre o Correo
@@ -659,21 +623,6 @@
         });
     }
 
-    function mostrarToast(mensaje) {
-      const toastEl = document.getElementById('toastAdminUsers');
-      const toastMsg = document.getElementById('toastAdminUsersMsg');
-      if (toastEl && toastMsg) {
-        toastMsg.textContent = mensaje;
-        const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3500 });
-        toast.show();
-      }
-    }
-
-    // Inicialización al cargar la página
-    document.addEventListener('DOMContentLoaded', () => {
-      const temaGuardado = localStorage.getItem('study-match-theme') || 'light';
-      aplicarTema(temaGuardado);
-    });
   </script>
 </body>
 </html>
