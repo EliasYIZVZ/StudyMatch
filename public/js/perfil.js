@@ -106,6 +106,8 @@
     llenarCarreras(datosPerfil.carreras, datosPerfil.carrera);
     document.getElementById('editNivel').value = datosPerfil.nivel || '';
     document.getElementById('editDiscord').value = datosPerfil.discord || '';
+    document.getElementById('editLinkedin').value = (datosPerfil.enlaces && datosPerfil.enlaces.linkedin) || '';
+    document.getElementById('editGithub').value = (datosPerfil.enlaces && datosPerfil.enlaces.github) || '';
     document.getElementById('editBio').value = datosPerfil.bio || '';
   }
 
@@ -128,6 +130,8 @@
       datos.append('carrera', document.getElementById('editCarrera').value);
       datos.append('nivel', document.getElementById('editNivel').value);
       datos.append('discord', document.getElementById('editDiscord').value.trim());
+      datos.append('linkedin', document.getElementById('editLinkedin').value.trim());
+      datos.append('github', document.getElementById('editGithub').value.trim());
       datos.append('bio', document.getElementById('editBio').value.trim());
 
       if (btnGuardarPerfil) btnGuardarPerfil.disabled = true;

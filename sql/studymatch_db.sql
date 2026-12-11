@@ -19,6 +19,11 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- --------------------------------------------------------------------------
 -- 1. Limpieza: eliminación de tablas preexistentes
 -- --------------------------------------------------------------------------
+DROP TABLE IF EXISTS migracion;
+DROP TABLE IF EXISTS notificacion;
+DROP TABLE IF EXISTS intento_login;
+DROP TABLE IF EXISTS valoracion_tutor;
+DROP TABLE IF EXISTS enlace_usuario;
 DROP TABLE IF EXISTS mensaje_tutoria;
 DROP TABLE IF EXISTS solicitud_tutoria;
 DROP TABLE IF EXISTS oferta_tutoria;
@@ -61,8 +66,10 @@ CREATE TABLE consultausuarios (
     motivo VARCHAR(255) NULL,
     asunto VARCHAR(255) NULL,
     mensaje TEXT NOT NULL,
+    leida TINYINT(1) NOT NULL DEFAULT 0,            -- el administrador ya la leyó (bandeja de consultas)
     fecha_consulta DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_consulta)
+    PRIMARY KEY (id_consulta),
+    KEY idx_consulta_leida_fecha (leida, fecha_consulta)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------------------------
@@ -126,8 +133,7 @@ CREATE TABLE oferta_tutoria (
 -- 7. Solicitudes de tutoría (un alumno pide una oferta; el tutor responde)
 --    Flujo de estados:
 --      pendiente  -> aceptada | rechazada   (responde el tutor)
---      pendiente  -> cancelada              (cancela el alumno)
---      aceptada   -> cancelada              (cancela el alumno)
+--      pendiente  -> cancelada              (el alumno retira su solicitud)
 --      aceptada   -> finalizada             (el tutor da por terminada la tutoría)
 --    Un alumno no puede tener dos solicitudes vigentes (pendiente/aceptada)
 --    para la misma oferta: lo controla la aplicación.
@@ -193,21 +199,22 @@ CREATE TABLE auditoria (
 -- --------------------------------------------------------------------------
 -- 10. Reportes
 --    Cualquier usuario puede reportar una sala, una tutoría, un mensaje del
---    chat, un tutor o un alumno. Cada reporte guarda:
+--    chat, un tutor, un alumno o una valoración. Cada reporte guarda:
 --      tipo_entidad / id_referencia  qué se reportó (id de sala, de oferta_tutoria,
---                                    de mensaje_tutoria o de usuario)
+--                                    de mensaje_tutoria, de usuario o de valoracion_tutor)
 --      id_usuario_reportado          el usuario al que se le atribuye (el dueño de
 --                                    la tutoría, el autor del mensaje, el creador
 --                                    de la sala...). Es a quien se sanciona.
 --      evidencia                     copia (JSON) del contenido en el momento del
 --                                    reporte, por si luego se edita o se borra.
 --    Finalizar un reporte inactiva al usuario reportado (en una sala, suspende
---    la sala). id_admin_resolutor registra quién lo resolvió.
+--    la sala; en una valoración, la oculta sin sancionar a su autor).
+--    id_admin_resolutor registra quién lo resolvió.
 -- --------------------------------------------------------------------------
 CREATE TABLE reportes (
     id_reporte INT UNSIGNED NOT NULL AUTO_INCREMENT,
     id_denunciante INT UNSIGNED NOT NULL,
-    tipo_entidad ENUM('sala', 'tutoria', 'mensaje', 'tutor', 'alumno') NOT NULL,
+    tipo_entidad ENUM('sala', 'tutoria', 'mensaje', 'tutor', 'alumno', 'valoracion') NOT NULL,
     id_referencia INT UNSIGNED NOT NULL,
     id_usuario_reportado INT UNSIGNED NULL,
     motivo VARCHAR(100) NOT NULL,
@@ -246,15 +253,117 @@ CREATE TABLE salas_publicas (
         REFERENCES usuarios (id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-SET FOREIGN_KEY_CHECKS = 1;
 -- --------------------------------------------------------------------------
--- 12. Datos base
+-- 12. Valoraciones de tutores
+--    Cada valoración cuelga de una solicitud finalizada: solo la puede hacer el
+--    alumno que tomó esa tutoría y una única vez (uq_valoracion_solicitud).
+--    id_tutor se repite desde la oferta para calcular promedios sin joins;
+--    la aplicación lo completa con un INSERT ... SELECT, así nunca se desfasa.
+--    visible = 0: el administrador oculta una reseña abusiva; deja de contar
+--    en el promedio y de mostrarse, pero se conserva.
+-- --------------------------------------------------------------------------
+CREATE TABLE valoracion_tutor (
+    id_valoracion INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_solicitud INT UNSIGNED NOT NULL,
+    id_tutor INT UNSIGNED NOT NULL,
+    id_alumno INT UNSIGNED NOT NULL,
+    puntaje TINYINT UNSIGNED NOT NULL,
+    comentario VARCHAR(500) NULL,
+    visible TINYINT(1) NOT NULL DEFAULT 1,
+    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_valoracion),
+    UNIQUE KEY uq_valoracion_solicitud (id_solicitud),
+    KEY idx_valoracion_tutor (id_tutor, visible, fecha),
+    KEY idx_valoracion_alumno (id_alumno),
+    CONSTRAINT chk_valoracion_puntaje CHECK (puntaje BETWEEN 1 AND 5),
+    CONSTRAINT fk_valoracion_solicitud FOREIGN KEY (id_solicitud)
+        REFERENCES solicitud_tutoria (id_solicitud) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_valoracion_tutor FOREIGN KEY (id_tutor)
+        REFERENCES usuarios (id_usuario) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_valoracion_alumno FOREIGN KEY (id_alumno)
+        REFERENCES usuarios (id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 13. Enlaces externos del perfil (LinkedIn, GitHub)
+--    Uno por tipo y usuario. La aplicación guarda la URL ya validada: https y
+--    dominio del tipo (ver EnlaceUsuario). El usuario de Discord sigue en
+--    usuarios.discord_usuario.
+-- --------------------------------------------------------------------------
+CREATE TABLE enlace_usuario (
+    id_enlace INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_usuario INT UNSIGNED NOT NULL,
+    tipo ENUM('linkedin', 'github') NOT NULL,
+    url VARCHAR(255) NOT NULL,
+    PRIMARY KEY (id_enlace),
+    UNIQUE KEY uq_enlace_usuario_tipo (id_usuario, tipo),
+    CONSTRAINT fk_enlace_usuario FOREIGN KEY (id_usuario)
+        REFERENCES usuarios (id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- --------------------------------------------------------------------------
+-- 14. Intentos fallidos de inicio de sesión (límite de intentos; ver models/IntentoLogin.php)
+-- --------------------------------------------------------------------------
+CREATE TABLE intento_login (
+    id_intento INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    correo VARCHAR(100) NOT NULL,
+    ip VARCHAR(45) NOT NULL,
+    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_intento),
+    KEY idx_intento_login_ip (ip, fecha),
+    KEY idx_intento_login_correo (correo, fecha)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 15. Avisos de actividad (campana de la barra superior; ver models/Notificacion.php)
+--    Se generan al pedir, aceptar, rechazar, cancelar o finalizar una tutoría y
+--    al recibir una valoración. Los mensajes sin leer y las tutorías por valorar
+--    no se guardan: se calculan en vivo.
+-- --------------------------------------------------------------------------
+CREATE TABLE notificacion (
+    id_notificacion INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_usuario INT UNSIGNED NOT NULL,
+    tipo VARCHAR(30) NOT NULL,
+    mensaje VARCHAR(255) NOT NULL,
+    url VARCHAR(255) NOT NULL,
+    leida TINYINT(1) NOT NULL DEFAULT 0,
+    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_notificacion),
+    KEY idx_notificacion_usuario (id_usuario, leida, fecha),
+    CONSTRAINT fk_notificacion_usuario FOREIGN KEY (id_usuario)
+        REFERENCES usuarios (id_usuario) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------------------------
+-- 16. Migraciones aplicadas (ver sql/migrar.php)
+--    Esta base ya nace con todos los cambios de sql/migraciones/, así que se las anota como
+--    aplicadas. Al agregar una migración nueva: sumar su nombre acá y reflejar su cambio en
+--    las tablas de arriba. Para actualizar una base que ya tiene datos: sql\migrar.bat
+-- --------------------------------------------------------------------------
+CREATE TABLE migracion (
+    nombre VARCHAR(100) NOT NULL,
+    checksum CHAR(40) NULL,                         -- huella del archivo; la completa migrar.php
+    aplicada DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (nombre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO migracion (nombre) VALUES
+    ('001_perfil_tutor'),
+    ('002_reporte_valoracion'),
+    ('003_seguridad_intentos_login'),
+    ('004_notificaciones'),
+    ('005_consultas_leidas');
+
+-- --------------------------------------------------------------------------
+-- 17. Datos base
 -- --------------------------------------------------------------------------
 INSERT INTO carreras (nombre_carrera, codigo_carrera)
 VALUES ('Tecnicatura Universitaria en Programación', 'TUP');
 
 -- --------------------------------------------------------------------------
--- 13. Datos de prueba: materias
+-- 18. Datos de prueba: materias
 -- --------------------------------------------------------------------------
 INSERT IGNORE INTO materia (id_carrera, nombre, descripcion)
 SELECT c.id_carrera, x.nombre, x.descripcion

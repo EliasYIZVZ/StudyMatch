@@ -19,6 +19,7 @@ spl_autoload_register(function ($class) {
     }
 });
 
+Seguridad::cabeceras();
 Session::start();
 
 $routes = require APP_PATH . '/config/routes.php';

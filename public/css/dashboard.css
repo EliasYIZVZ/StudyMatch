@@ -543,6 +543,19 @@ body.sidebar-is-collapsed .dashboard-main-wrapper {
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
 }
 
+/* Ícono redondo de los estados vacíos ("sin resultados"). El degradado claro de
+   .avatar-circle no cambia con bg-light, así que en modo oscuro se redefine. */
+.avatar-vacio {
+  color: #64748b;
+}
+
+html[data-bs-theme="dark"] body.dashboard-body .avatar-vacio {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.35);
+  box-shadow: none;
+}
+
 .preview-avatar-box {
   width: 100px;
   height: 100px;
@@ -1479,4 +1492,133 @@ html[data-bs-theme="dark"] body.dashboard-body .profile-menu .dropdown-item.text
   width: 56px;
   height: 56px;
   font-size: 1.1rem;
+}
+
+/* ==========================================================================
+   Campana de avisos (barra superior) • app/views/partials/campana-avisos.php
+   ========================================================================== */
+.campana-boton {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid rgba(22, 119, 200, 0.45);
+  background: rgba(22, 119, 200, 0.08);
+  color: #1677c8;
+}
+
+.campana-boton:hover,
+.campana-boton.show {
+  background: rgba(22, 119, 200, 0.16);
+  border-color: #1677c8;
+  color: #1677c8;
+}
+
+[data-bs-theme="dark"] .campana-boton {
+  background: rgba(22, 119, 200, 0.2);
+  color: #93c5fd;
+}
+
+[data-bs-theme="dark"] .campana-boton:hover,
+[data-bs-theme="dark"] .campana-boton.show {
+  background: rgba(22, 119, 200, 0.35);
+  border-color: #60a5fa;
+  color: #bfdbfe;
+}
+
+.campana-avisos .campana-badge {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: #dc3545;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--bs-body-bg, #fff);
+}
+
+.campana-menu {
+  width: min(22rem, calc(100vw - 1.5rem));
+  overflow: hidden;
+}
+
+/* En pantallas angostas el menú se fija al borde derecho de la ventana, debajo de la barra superior
+   (así nunca queda tapado por el menú lateral) */
+@media (max-width: 1199.98px) {
+  .campana-avisos { position: static; }
+  .campana-menu {
+    position: fixed !important;
+    inset: 3.9rem 0.75rem auto auto !important;
+    transform: none !important;
+  }
+}
+
+.campana-lista {
+  max-height: 24rem;
+  overflow-y: auto;
+}
+
+.campana-fila {
+  border-bottom: 1px solid var(--bs-border-color-translucent);
+  transition: background-color 0.15s ease;
+}
+
+.campana-fila:last-child {
+  border-bottom: 0;
+}
+
+.campana-fila:hover {
+  background: var(--bs-tertiary-bg);
+}
+
+.campana-item {
+  color: var(--bs-body-color);
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.campana-item:hover,
+.campana-item:focus-visible {
+  color: var(--bs-body-color);
+}
+
+.campana-borrar {
+  border: 0;
+  font-size: 0.7rem;
+  opacity: 0.55;
+}
+
+.campana-borrar:hover,
+.campana-borrar:focus-visible {
+  opacity: 1;
+  color: #dc3545 !important;
+}
+
+.campana-borrar-vacio {
+  width: 0.75rem;
+}
+
+.campana-pie button {
+  font-size: 0.78rem;
+}
+
+.campana-item.sin-leer .campana-texto {
+  font-weight: 600;
+}
+
+.campana-fecha {
+  color: var(--bs-secondary-color);
+  font-size: 0.72rem;
+}
+
+.campana-punto {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #1677c8;
 }

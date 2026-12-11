@@ -41,6 +41,26 @@ final class User
     }
 
     /**
+     * Datos que otros usuarios pueden ver en el perfil de un tutor (nunca el correo
+     * ni la contraseña). Devuelve false si no existe, está inactivo o es administrador.
+     */
+    public function findPerfilPublico($id)
+    {
+        $statement = $this->database->prepare(
+            "SELECT id_usuario, nombre_usuario, carrera_usuario, anio_cursada_usuario,
+                    foto_usuario, discord_usuario, bio_usuario, fecha_registro
+             FROM usuarios
+             WHERE id_usuario = :id
+               AND estado_usuario = 'activo'
+               AND rol_usuario = 'usuario'
+             LIMIT 1"
+        );
+        $statement->execute(['id' => (int) $id]);
+
+        return $statement->fetch();
+    }
+
+    /**
      * ¿La cuenta existe y está activa? (la usa el Router en cada petición para
      * cerrar la sesión de quien fue inactivado mientras estaba conectado).
      */

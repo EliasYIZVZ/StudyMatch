@@ -60,6 +60,67 @@ final class Vista
         return $timestamp === false ? '' : date($formato, $timestamp);
     }
 
+    /** Año de cursada (valor del ENUM de usuarios) en texto legible: '2do' -> '2° año'. */
+    public static function anioCursada($anio)
+    {
+        $anios = [
+            '1ro' => '1° año', '2do' => '2° año', '3ro' => '3° año',
+            '4to' => '4° año', '5to' => '5° año', 'graduado' => 'Graduado/a',
+        ];
+
+        return isset($anios[$anio]) ? $anios[$anio] : '';
+    }
+
+    /** Mes y año en español: '2026-11-06 10:00:00' -> 'noviembre de 2026'. */
+    public static function mesAnio($valor)
+    {
+        $timestamp = strtotime((string) $valor);
+        if ($timestamp === false) {
+            return '';
+        }
+
+        $meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+                  'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+        return $meses[(int) date('n', $timestamp) - 1] . ' de ' . date('Y', $timestamp);
+    }
+
+    /** Puntaje promedio con coma decimal: 4.7 -> '4,7'. */
+    public static function puntaje($valor)
+    {
+        return number_format((float) $valor, 1, ',', '.');
+    }
+
+    /**
+     * Cinco estrellas (llenas, medias o vacías) para un puntaje de 0 a 5, redondeado
+     * a la media estrella más cercana. Es una sola imagen para los lectores de pantalla.
+     */
+    public static function estrellas($puntaje, $clases = 'text-warning')
+    {
+        $exacto = max(0.0, min(5.0, (float) $puntaje));
+        $puntaje = round($exacto * 2) / 2;   // las estrellas se dibujan de a media; la etiqueta dice el valor exacto
+
+        $html = '';
+        for ($i = 1; $i <= 5; $i++) {
+            $icono = $puntaje >= $i ? 'bi-star-fill' : ($puntaje >= $i - 0.5 ? 'bi-star-half' : 'bi-star');
+            $html .= '<i class="bi ' . $icono . '" aria-hidden="true"></i>';
+        }
+
+        return '<span class="' . self::e($clases) . ' text-nowrap" role="img" aria-label="'
+            . self::e(self::puntaje($exacto) . ' de 5 estrellas') . '">' . $html . '</span>';
+    }
+
+    /** Nombre y inicial del apellido: 'Tomás Aguirre' -> 'Tomás A.' (para reseñas públicas). */
+    public static function nombreCorto($nombre)
+    {
+        $partes = preg_split('/\s+/u', trim((string) $nombre), -1, PREG_SPLIT_NO_EMPTY);
+        if (count($partes) < 2) {
+            return isset($partes[0]) ? $partes[0] : '';
+        }
+
+        return $partes[0] . ' ' . mb_strtoupper(mb_substr($partes[count($partes) - 1], 0, 1, 'UTF-8'), 'UTF-8') . '.';
+    }
+
     /** Etiqueta y estilo de cada estado de una solicitud. */
     public static function estadoSolicitud($estado)
     {

@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <?php require APP_PATH . '/views/partials/csrf-head.php'; ?>
   <title>Study Match - Buscar Tutor</title>
   <script>
     (function() {
@@ -22,7 +23,7 @@
   <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <!-- Estilos del Dashboard y Perfil -->
-  <link rel="stylesheet" href="public/css/dashboard.css?v=20261113_discord">
+  <link rel="stylesheet" href="public/css/dashboard.css?v=20261210_avisos3">
   <link rel="stylesheet" href="public/css/popup-simple.css?v=20261113">
 </head>
 <body class="dashboard-body" data-role="alumno">
@@ -53,6 +54,8 @@
           <button class="btn btn-outline-brand btn-sm theme-toggle-btn d-inline-flex align-items-center justify-content-center rounded-pill" type="button" aria-label="Cambiar a modo claro" title="Cambiar a modo claro">
             <i class="theme-icon bi bi-sun-fill text-warning"></i>
           </button>
+
+          <?php require APP_PATH . '/views/partials/campana-avisos.php'; ?>
 
           <div class="role-switch-container d-flex align-items-center gap-1 shadow-sm">
             <span id="label-alumno" class="role-badge-btn" title="Actualmente en Modo Alumno">
@@ -89,6 +92,7 @@
           'materias' => $materias,
           'total' => count($tutores),
           'unidad' => 'tutores',
+          'ordenValoracion' => true,
       ];
       require APP_PATH . '/views/partials/buscador-compacto.php';
       ?>
@@ -117,7 +121,7 @@
 
       <!-- Estado Vacío (Empty State cuando ningún filtro coincide) -->
       <div id="buscadorSinResultados" class="text-center py-5 d-none">
-        <div class="avatar-circle mx-auto mb-3 bg-light text-secondary fs-3" style="width: 64px; height: 64px;">
+        <div class="avatar-circle avatar-vacio mx-auto mb-3 fs-3" style="width: 64px; height: 64px;">
           <i class="bi bi-search"></i>
         </div>
         <h5 class="fw-bold text-dark">No se encontraron tutores con esos criterios</h5>
@@ -135,10 +139,10 @@
 
   <!-- Bootstrap 5.3 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="public/js/perfil.js?v=20261113_perfil"></script>
+  <script src="public/js/perfil.js?v=20261210_enlaces"></script>
   <script src="public/js/sidebar.js"></script>
   <script src="public/js/main.js"></script>
-  <script src="public/js/buscador-cards.js?v=20261103"></script>
+  <script src="public/js/buscador-cards.js?v=20261210_valoracion"></script>
 
   <script>
     function irAModoTutor() {

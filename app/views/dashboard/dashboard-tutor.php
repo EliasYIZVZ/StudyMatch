@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <?php require APP_PATH . '/views/partials/csrf-head.php'; ?>
   <title>Study Match - Panel del Tutor</title>
   <script>
     (function() {
@@ -22,7 +23,7 @@
   <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <!-- Estilos del Dashboard y Perfil (100% Independiente de Landing) -->
-  <link rel="stylesheet" href="public/css/dashboard.css?v=20261113_discord">
+  <link rel="stylesheet" href="public/css/dashboard.css?v=20261210_avisos3">
 </head>
 <body class="dashboard-body" data-role="tutor">
 <?php $cantPendientes = (int) $resumenSolicitudes['pendientes']; ?>
@@ -53,6 +54,8 @@
           <button class="btn btn-outline-brand btn-sm theme-toggle-btn d-inline-flex align-items-center justify-content-center rounded-pill" type="button" aria-label="Cambiar a modo claro" title="Cambiar a modo claro">
             <i class="theme-icon bi bi-sun-fill text-warning"></i>
           </button>
+
+          <?php require APP_PATH . '/views/partials/campana-avisos.php'; ?>
           
           <!-- Switch Alumno / Tutor (Cambia a index.php?r=dashboard) -->
           <div class="role-switch-container d-flex align-items-center gap-1 shadow-sm">
@@ -262,7 +265,7 @@
 
   <!-- Bootstrap 5.3 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="public/js/perfil.js?v=20261113_perfil"></script>
+  <script src="public/js/perfil.js?v=20261210_enlaces"></script>
   <script src="public/js/sidebar.js"></script>
   <script src="public/js/main.js"></script>
 </body>

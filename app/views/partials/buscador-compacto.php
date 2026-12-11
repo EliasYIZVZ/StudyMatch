@@ -15,6 +15,8 @@
  * Opcionales (por defecto, el filtro de materias):
  *   todas       texto de la opción sin filtro ("Todas las materias")
  *   filtro      aria-label del filtro ("Filtrar por materia")
+ *   ordenValoracion  true agrega "Mejor valorados" al orden (las cards declaran
+ *                    data-valoracion y data-valoraciones; ver tutor-perfil-card.php)
  */
 $textoTodas = isset($buscador['todas']) ? $buscador['todas'] : 'Todas las materias';
 $textoFiltro = isset($buscador['filtro']) ? $buscador['filtro'] : 'Filtrar por materia';
@@ -46,6 +48,9 @@ $textoFiltro = isset($buscador['filtro']) ? $buscador['filtro'] : 'Filtrar por m
             <select id="buscadorOrden" class="form-select" aria-label="Ordenar resultados">
               <option value="reciente">Más reciente</option>
               <option value="antiguo">Más antiguo</option>
+              <?php if (!empty($buscador['ordenValoracion'])): ?>
+                <option value="valoracion">Mejor valorados</option>
+              <?php endif; ?>
             </select>
           </div>
           <div class="col-12 col-sm-auto d-flex align-items-center justify-content-between gap-2">

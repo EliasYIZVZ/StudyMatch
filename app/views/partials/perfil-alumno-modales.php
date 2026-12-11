@@ -80,6 +80,26 @@ $avataresPerfil = require APP_PATH . '/config/avatares.php';
                 </div>
               </div>
 
+              <div class="col-md-6">
+                <label for="editLinkedin" class="form-label small fw-semibold text-dark">LinkedIn</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0" style="color: #0a66c2;"><i class="bi bi-linkedin"></i></span>
+                  <input type="text" class="form-control border-start-0 ps-0" id="editLinkedin" name="linkedin" value="" maxlength="255" inputmode="url" autocomplete="off" placeholder="https://www.linkedin.com/in/tu-usuario">
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label for="editGithub" class="form-label small fw-semibold text-dark">GitHub</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-light border-end-0 text-secondary"><i class="bi bi-github"></i></span>
+                  <input type="text" class="form-control border-start-0 ps-0" id="editGithub" name="github" value="" maxlength="255" inputmode="url" autocomplete="off" placeholder="https://github.com/tu-usuario">
+                </div>
+              </div>
+
+              <div class="col-12">
+                <p class="form-text small mb-0 mt-0">Tu Discord, LinkedIn y GitHub se muestran en tu perfil público. Dejá un campo vacío para no mostrarlo.</p>
+              </div>
+
               <div class="col-12">
                 <label for="editBio" class="form-label small fw-semibold text-dark"><?= $esTutorPerfil ? 'Materias que enseñás / Experiencia' : 'Materias de interés / Breve descripción' ?></label>
                 <textarea class="form-control" id="editBio" name="bio" rows="3" maxlength="500" placeholder="Ingresa tu descripción..."></textarea>

@@ -10,6 +10,7 @@
 
   var form = document.getElementById('formSolicitarTutoria');
   var inputOferta = document.getElementById('solicitudIdOferta');
+  var inputVolver = document.getElementById('solicitudVolver');
   var mensaje = document.getElementById('solicitudMensaje');
   var contador = document.getElementById('solicitudMensajeContador');
   var materia = document.getElementById('solicitudMateria');
@@ -27,6 +28,7 @@
     if (!origen) return;
 
     inputOferta.value = origen.getAttribute('data-id-oferta') || '';
+    inputVolver.value = origen.getAttribute('data-volver') || '';
     materia.textContent = origen.getAttribute('data-materia') || '';
     tutor.textContent = origen.getAttribute('data-tutor') || '';
     descripcion.textContent = origen.getAttribute('data-descripcion') || '';

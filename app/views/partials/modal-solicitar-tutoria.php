@@ -3,7 +3,7 @@
   <div class="modal fade" id="modalSolicitarTutoria" tabindex="-1" aria-labelledby="modalSolicitarTutoriaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content rounded-4 border-0 shadow-lg">
-        <form method="POST" action="index.php?r=solicitar-tutoria" id="formSolicitarTutoria">
+        <form method="POST" action="index.php?r=solicitar-tutoria" id="formSolicitarTutoria"><?= Csrf::campo() ?>
           <div class="modal-header border-bottom px-4 pt-4 pb-3">
             <div class="d-flex align-items-center gap-2">
               <div class="bg-primary-subtle text-primary p-2 rounded-3">
@@ -21,6 +21,7 @@
 
           <div class="modal-body p-4">
             <input type="hidden" name="id_oferta" id="solicitudIdOferta" value="">
+            <input type="hidden" name="volver" id="solicitudVolver" value="">
 
             <!-- Descripción completa de la tutoría (en la card se ve recortada) -->
             <div class="solicitud-descripcion rounded-3 border p-3 mb-3" id="solicitudDescripcionBloque">

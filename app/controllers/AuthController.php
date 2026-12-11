@@ -8,6 +8,9 @@ final class AuthController extends Controller
      */
     private const PATRON_CORREO_INSTITUCIONAL = '/^[^@\s]+@alumnos\.frh\.utn\.edu\.ar$/i';
 
+    /** Hash de una contraseña al azar que nadie conoce: se usa cuando el correo no existe. */
+    private const HASH_SIN_USUARIO = '$2y$10$3AjOSIX9W8jqRLC9R/d2mudyTP364MsLfzxxz0QSwrREkFqKL/W7y';
+
     public function login()
     {
         if (!$this->isPost()) {
@@ -35,6 +38,21 @@ final class AuthController extends Controller
             $fail('Por favor, ingresá tu correo y contraseña.');
         }
 
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
+
+        // Límite de intentos. Si la tabla no está (migración sin aplicar) o la base falla,
+        // el inicio de sesión sigue funcionando, solo que sin límite.
+        $limitador = null;
+        try {
+            $limitador = new IntentoLogin(Database::getConnection());
+            if ($limitador->bloqueado($email, $ip)) {
+                $fail('Demasiados intentos fallidos. Esperá ' . IntentoLogin::VENTANA_MINUTOS . ' minutos antes de volver a intentarlo.');
+            }
+        } catch (PDOException $exception) {
+            error_log('No se pudo comprobar el límite de intentos de inicio de sesión: ' . $exception->getMessage());
+            $limitador = null;
+        }
+
         try {
             $user = (new User(Database::getConnection()))->findByEmail($email);
         } catch (PDOException $exception) {
@@ -42,12 +60,28 @@ final class AuthController extends Controller
             $fail('No se pudo iniciar sesión. Intentá nuevamente más tarde.');
         }
 
-        if (
-            $user === false
-            || !password_verify($password, $user['password_usuario'])
-            || $user['estado_usuario'] !== 'activo'
-        ) {
+        // Se verifica la contraseña aunque el correo no exista, para que la respuesta
+        // tarde igual y no se pueda averiguar qué correos están registrados.
+        $contrasenaCorrecta = password_verify($password, $user === false ? self::HASH_SIN_USUARIO : $user['password_usuario']);
+
+        if ($user === false || !$contrasenaCorrecta || $user['estado_usuario'] !== 'activo') {
+            if ($limitador !== null) {
+                try {
+                    $limitador->registrarFallo($email, $ip);
+                } catch (PDOException $exception) {
+                    error_log('No se pudo registrar el intento fallido de inicio de sesión: ' . $exception->getMessage());
+                }
+            }
+
             $fail('Las credenciales ingresadas son incorrectas.');
+        }
+
+        if ($limitador !== null) {
+            try {
+                $limitador->limpiar($email, $ip);
+            } catch (PDOException $exception) {
+                error_log('No se pudieron limpiar los intentos de inicio de sesión: ' . $exception->getMessage());
+            }
         }
 
         unset($_SESSION['login_error'], $_SESSION['login_datos']);

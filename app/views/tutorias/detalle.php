@@ -2,7 +2,8 @@
 <?php
 /**
  * Detalle de una tutoría con su chat.
- * Espera: $tutoria, $rol, $mensajes, $idUsuario, $chatHabilitado, $chatVisible, $maxMensaje.
+ * Espera: $tutoria, $rol, $mensajes, $idUsuario, $chatHabilitado, $chatVisible, $maxMensaje,
+ * $valoracion (fila de Valoracion::buscarDeSolicitud o false) y $valoracionDisponible.
  */
 $t = $tutoria;
 $tituloPagina = 'Tutoría de ' . $t['materia'];
@@ -25,6 +26,12 @@ $precio = (float) $t['precio'] > 0
 $ultimoMensaje = end($mensajes);
 $ultimoId = $ultimoMensaje ? (int) $ultimoMensaje['id_mensaje'] : 0;
 $scriptsExtra = ['public/js/chat-tutoria.js?v=20261106_reportes'];
+$estilosExtra = ['public/css/valoracion.css?v=20261210'];
+
+// Bloque de valoración: el alumno la hace (o ve la suya); el tutor ve la que recibió, si no está oculta
+$valoracionVisible = $valoracion !== false && (int) $valoracion['visible'] === 1;
+$puedeValorar = $valoracionDisponible && $rol === 'alumno' && $valoracion === false;
+$mostrarValoracion = $valoracionDisponible && ($puedeValorar || ($rol === 'alumno' && $valoracion !== false) || ($rol === 'tutor' && $valoracionVisible));
 ?>
 <?php require APP_PATH . '/views/partials/privado-head.php'; ?>
 <body class="dashboard-body" data-role="<?= $rol ?>">
@@ -73,7 +80,57 @@ $scriptsExtra = ['public/js/chat-tutoria.js?v=20261106_reportes'];
               <?php endif; ?>
             </div>
 
-            <div class="mt-auto d-flex flex-wrap gap-2">
+            <?php if ($mostrarValoracion): ?>
+              <!-- Valoración del tutor, una vez finalizada la tutoría -->
+              <section id="valoracion" class="border-top pt-3 mb-3" aria-labelledby="valoracionTitulo">
+                <?php if ($puedeValorar): ?>
+                  <h2 class="h6 fw-bold text-dark mb-1" id="valoracionTitulo">¿Cómo fue la tutoría?</h2>
+                  <p class="small text-secondary mb-2">Tu valoración queda en el perfil de <?= Vista::e($t['tutor']) ?> y ayuda a otros alumnos.</p>
+                  <form method="POST" action="index.php?r=valorar-tutoria" onsubmit="this.querySelector('button[type=submit]').disabled = true;"><?= Csrf::campo() ?>
+                    <input type="hidden" name="id_solicitud" value="<?= (int) $t['id_solicitud'] ?>">
+
+                    <fieldset class="estrellas-input mb-2">
+                      <legend class="visually-hidden">Puntaje de 1 a 5 estrellas</legend>
+                      <?php for ($i = Valoracion::PUNTAJE_MAX; $i >= Valoracion::PUNTAJE_MIN; $i--): ?>
+                        <input type="radio" class="visually-hidden" name="puntaje" id="puntaje<?= $i ?>" value="<?= $i ?>" required>
+                        <label for="puntaje<?= $i ?>" title="<?= $i ?> de 5">
+                          <i class="bi bi-star-fill" aria-hidden="true"></i>
+                          <span class="visually-hidden"><?= $i ?> <?= $i === 1 ? 'estrella' : 'estrellas' ?></span>
+                        </label>
+                      <?php endfor; ?>
+                    </fieldset>
+
+                    <label for="valoracionComentario" class="form-label small fw-semibold text-dark mb-1">Comentario <span class="text-secondary fw-normal">(opcional)</span></label>
+                    <textarea class="form-control form-control-sm mb-2" id="valoracionComentario" name="comentario" rows="3"
+                              maxlength="<?= (int) Valoracion::MAX_COMENTARIO ?>" style="resize: none;"
+                              placeholder="Contá cómo fue: claridad, puntualidad, si te sirvió…"></textarea>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold">
+                      <i class="bi bi-star me-1"></i> Enviar valoración
+                    </button>
+                  </form>
+                <?php else: ?>
+                  <h2 class="h6 fw-bold text-dark mb-2" id="valoracionTitulo"><?= $rol === 'alumno' ? 'Tu valoración' : 'Valoración del alumno' ?></h2>
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <?= Vista::estrellas($valoracion['puntaje']) ?>
+                    <span class="small fw-semibold text-dark"><?= (int) $valoracion['puntaje'] ?> de 5</span>
+                  </div>
+                  <?php if ($valoracion['comentario'] !== null && $valoracion['comentario'] !== ''): ?>
+                    <p class="small text-secondary mb-1 chat-texto">"<?= Vista::e($valoracion['comentario']) ?>"</p>
+                  <?php endif; ?>
+                  <p class="small text-secondary mb-0" style="font-size: 0.72rem;">
+                    <?= Vista::e(Vista::fecha($valoracion['fecha'], 'd/m/Y')) ?>
+                    <?php if (!$valoracionVisible): ?> · <span class="text-warning-emphasis">Oculta por moderación</span><?php endif; ?>
+                  </p>
+                <?php endif; ?>
+              </section>
+            <?php endif; ?>
+
+            <?php if ($rol === 'alumno' && $t['estado'] === 'aceptada'): ?>
+              <p class="small text-secondary mt-auto mb-0">
+                <i class="bi bi-info-circle me-1"></i>La tutoría la finaliza el tutor. Si no te sirve o pasó algo inadecuado, usá <strong>Reportar tutor</strong> en el chat.
+              </p>
+            <?php endif; ?>
+            <div class="<?= $rol === 'alumno' && $t['estado'] === 'aceptada' ? 'mt-2' : 'mt-auto' ?> d-flex flex-wrap gap-2">
               <?php require APP_PATH . '/views/partials/tutoria-acciones.php'; ?>
             </div>
           </div>
@@ -142,7 +199,7 @@ $scriptsExtra = ['public/js/chat-tutoria.js?v=20261106_reportes'];
 
             <div class="border-top px-3 px-md-4 py-3">
               <?php if ($chatHabilitado): ?>
-                <form id="chatForm" method="POST" action="index.php?r=enviar-mensaje" class="d-flex align-items-start gap-2">
+                <form id="chatForm" method="POST" action="index.php?r=enviar-mensaje" class="d-flex align-items-start gap-2"><?= Csrf::campo() ?>
                   <input type="hidden" name="id_solicitud" value="<?= (int) $t['id_solicitud'] ?>">
                   <div class="flex-grow-1">
                     <label for="chatTexto" class="visually-hidden">Mensaje</label>

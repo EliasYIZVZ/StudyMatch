@@ -13,7 +13,7 @@ final class SolicitudController extends Controller
      */
     public function solicitar()
     {
-        $volver = 'index.php?r=dashboard#salas-publicas';
+        $volver = $this->destino('index.php?r=dashboard#salas-publicas', null);
 
         if (!$this->isPost()) {
             $this->redirect($volver);
@@ -58,6 +58,14 @@ final class SolicitudController extends Controller
             }
 
             $solicitudes->crear($idOferta, $idAlumno, $mensaje);
+
+            $alumno = (new User($database))->findById($idAlumno);
+            (new Notificacion($database))->crear(
+                $oferta['id_tutor'],
+                'solicitud_nueva',
+                ($alumno ? $alumno['nombre_usuario'] : 'Un alumno') . ' pidió tu tutoría de ' . $oferta['materia'],
+                'index.php?r=dashboard-tutor#solicitudes'
+            );
         } catch (PDOException $exception) {
             error_log('Error al crear la solicitud de tutoría: ' . $exception->getMessage());
             $this->flash('error', 'No se pudo enviar la solicitud. Intentá nuevamente más tarde.');
@@ -100,6 +108,8 @@ final class SolicitudController extends Controller
             $this->redirect($volver, 303);
         }
 
+        $this->avisarAlAlumno($idSolicitud, $accion);
+
         // Al aceptar desde el panel, se abre directamente el chat de la tutoría
         if ($accion === 'aceptar' && !isset($_POST['volver'])) {
             $volver = 'index.php?r=tutoria&id=' . $idSolicitud;
@@ -115,7 +125,8 @@ final class SolicitudController extends Controller
     }
 
     /**
-     * El alumno cancela una solicitud propia pendiente o aceptada.
+     * El alumno retira una solicitud propia mientras está pendiente.
+     * Una tutoría aceptada no la puede cancelar: la conduce y finaliza el tutor.
      */
     public function cancelar()
     {
@@ -130,9 +141,15 @@ final class SolicitudController extends Controller
             $this->redirect($volver, 303);
         }
 
+        $aceptada = false;
         try {
-            $cancelada = (new SolicitudTutoria(Database::getConnection()))
-                ->cancelarComoAlumno($idSolicitud, Session::userId());
+            $database = Database::getConnection();
+            $cancelada = (new SolicitudTutoria($database))->cancelarComoAlumno($idSolicitud, Session::userId());
+
+            if (!$cancelada) {
+                $tutoria = (new SolicitudTutoria($database))->buscarParaParticipante($idSolicitud, Session::userId());
+                $aceptada = $tutoria !== false && $tutoria['estado'] === 'aceptada' && (int) $tutoria['id_alumno'] === Session::userId();
+            }
         } catch (PDOException $exception) {
             error_log('Error al cancelar la solicitud de tutoría: ' . $exception->getMessage());
             $this->flash('error', 'No se pudo cancelar la solicitud. Intentá nuevamente más tarde.');
@@ -140,11 +157,66 @@ final class SolicitudController extends Controller
         }
 
         if ($cancelada) {
+            $this->avisarAlTutor($idSolicitud);
             $this->flash('exito', 'Solicitud cancelada.');
+        } elseif ($aceptada) {
+            $this->flash('error', 'Una tutoría aceptada la finaliza el tutor. Si no te sirve o pasó algo inadecuado, reportalo desde el chat.');
         } else {
             $this->flash('error', 'La solicitud no existe o ya no se puede cancelar.');
         }
         $this->redirect($volver, 303);
+    }
+
+    /**
+     * Avisa al alumno que el tutor aceptó o rechazó su solicitud. Al finalizar no se guarda aviso:
+     * el recordatorio de valorar (calculado en vivo, ver Valoracion::pendientesDeAlumno) cumple esa función.
+     * Es un complemento: si falla, la acción principal ya se hizo y no se corta.
+     */
+    private function avisarAlAlumno($idSolicitud, $accion)
+    {
+        try {
+            $database = Database::getConnection();
+            $tutoria = (new SolicitudTutoria($database))->buscarParaParticipante($idSolicitud, Session::userId());
+            if ($tutoria === false) {
+                return;
+            }
+
+            $avisos = [
+                'aceptar'   => ['solicitud_aceptada', $tutoria['tutor'] . ' aceptó tu solicitud de ' . $tutoria['materia'] . '. Ya podés coordinar por chat.'],
+                'rechazar'  => ['solicitud_rechazada', $tutoria['tutor'] . ' no pudo aceptar tu solicitud de ' . $tutoria['materia'] . '.'],
+            ];
+            if (!isset($avisos[$accion])) {
+                return;
+            }
+
+            list($tipo, $texto) = $avisos[$accion];
+            (new Notificacion($database))->crear($tutoria['id_alumno'], $tipo, $texto, 'index.php?r=tutoria&id=' . (int) $idSolicitud);
+        } catch (PDOException $exception) {
+            error_log('No se pudo avisar al alumno: ' . $exception->getMessage());
+        }
+    }
+
+    /**
+     * Avisa al tutor que el alumno canceló su solicitud.
+     */
+    private function avisarAlTutor($idSolicitud)
+    {
+        try {
+            $database = Database::getConnection();
+            $tutoria = (new SolicitudTutoria($database))->buscarParaParticipante($idSolicitud, Session::userId());
+            if ($tutoria === false) {
+                return;
+            }
+
+            (new Notificacion($database))->crear(
+                $tutoria['id_tutor'],
+                'solicitud_cancelada',
+                $tutoria['alumno'] . ' canceló su solicitud de ' . $tutoria['materia'] . '.',
+                'index.php?r=mis-tutorias&rol=tutor'
+            );
+        } catch (PDOException $exception) {
+            error_log('No se pudo avisar al tutor: ' . $exception->getMessage());
+        }
     }
 
     /**
@@ -154,6 +226,11 @@ final class SolicitudController extends Controller
     private function destino($predeterminado, $idSolicitud)
     {
         $volver = isset($_POST['volver']) && is_string($_POST['volver']) ? $_POST['volver'] : '';
+
+        // Perfil del tutor desde el que se solicitó: "perfil-tutor:<id_usuario>"
+        if (preg_match('/^perfil-tutor:([1-9][0-9]{0,9})$/', $volver, $coincidencia)) {
+            return 'index.php?r=perfil-tutor&id=' . $coincidencia[1];
+        }
 
         switch ($volver) {
             case 'tutoria':

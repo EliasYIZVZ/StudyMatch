@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <?php require APP_PATH . '/views/partials/csrf-head.php'; ?>
   <title>Study Match - Moderación y Alertas</title>
 
   <!-- Script preventivo para evitar parpadeo de modo oscuro -->
@@ -26,13 +27,13 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
   <!-- Estilos base compartidos de Dashboards -->
-  <link rel="stylesheet" href="public/css/dashboard.css?v=20261113_discord">
+  <link rel="stylesheet" href="public/css/dashboard.css?v=20261210_avisos3">
 
   <!-- Estilos globales de Administración (sidebar claro gris azulado / oscuro grafito) -->
   <link rel="stylesheet" href="public/css/admin-global.css?v=20261125_responsive">
 
   <!-- Estilos específicos de Moderación y Alertas -->
-  <link rel="stylesheet" href="public/css/admin-reportes.css?v=20261104_redise2">
+  <link rel="stylesheet" href="public/css/admin-reportes.css?v=20261210_valoracion">
   <!-- Pop-up simple (avisos y confirmaciones en lugar de alert/confirm) -->
   <link rel="stylesheet" href="public/css/popup-simple.css?v=20261113">
 </head>
@@ -132,7 +133,7 @@
               Centro de Moderación y Alertas
             </h1>
             <p class="text-white text-opacity-75 small mb-0">
-              Gestión de reportes comunitarios sobre salas, tutorías, mensajes, tutores y alumnos.
+              Gestión de reportes comunitarios sobre salas, tutorías, mensajes, tutores, alumnos y valoraciones.
             </p>
           </div>
 
@@ -155,8 +156,9 @@
             'mensaje' => ['bi-chat-left-text',   'tipo-mensaje'],
             'tutor'   => ['bi-patch-check-fill', 'tipo-tutor'],
             'alumno'  => ['bi-mortarboard-fill', 'tipo-alumno'],
+            'valoracion' => ['bi-star-fill',     'tipo-valoracion'],
         ];
-        $etiquetasTipo = ['sala' => 'Sala', 'tutoria' => 'Tutoría', 'mensaje' => 'Mensaje', 'tutor' => 'Tutor', 'alumno' => 'Alumno'];
+        $etiquetasTipo = ['sala' => 'Sala', 'tutoria' => 'Tutoría', 'mensaje' => 'Mensaje', 'tutor' => 'Tutor', 'alumno' => 'Alumno', 'valoracion' => 'Valoración'];
       ?>
 
       <!-- ====================================================================
@@ -217,7 +219,7 @@
         <div class="p-4 border-bottom">
           <div class="mb-3">
             <h5 class="fw-bold mb-0">Auditoría de reportes</h5>
-            <span class="text-secondary small">Denuncias de la comunidad sobre salas, tutorías, mensajes, tutores y alumnos</span>
+            <span class="text-secondary small">Denuncias de la comunidad sobre salas, tutorías, mensajes, tutores, alumnos y valoraciones</span>
           </div>
 
           <div class="row g-2 align-items-center">
@@ -627,8 +629,10 @@
         if (btnDescartarModal) btnDescartarModal.style.display = '';
         
         const esSala = rep.tipo === 'sala';
-        iconoDesactivar.className = esSala ? 'bi bi-slash-circle' : 'bi bi-person-slash';
-        textoDesactivar.textContent = esSala ? 'Suspender Sala y Finalizar' : 'Inactivar Usuario y Finalizar';
+        const esValoracion = rep.tipo === 'valoracion';
+        iconoDesactivar.className = esSala ? 'bi bi-slash-circle' : (esValoracion ? 'bi bi-eye-slash' : 'bi bi-person-slash');
+        textoDesactivar.textContent = esSala ? 'Suspender Sala y Finalizar'
+          : (esValoracion ? 'Ocultar Valoración y Finalizar' : 'Inactivar Usuario y Finalizar');
       }
 
       const modalEl = document.getElementById('modalDetalleReporte');
@@ -666,6 +670,7 @@
     function textoSancion(rep) {
       if (rep.estado !== 'pendiente') return '';
       if (rep.tipo === 'sala') return 'Al finalizar, la sala de Discord quedará suspendida.';
+      if (rep.tipo === 'valoracion') return 'Al finalizar, la valoración quedará oculta y dejará de contar en el promedio del tutor. No se sanciona a su autor (podés mostrarla de nuevo desde Valoraciones).';
       if (!rep.reportado) return 'El usuario reportado ya no existe: no hay a quién sancionar.';
       if (rep.reportado_estado !== 'activo') return `La cuenta de ${rep.reportado} ya está inactiva.`;
       return `Al finalizar, la cuenta de ${rep.reportado} quedará inactiva (podés reactivarla desde Gestión de Usuarios).`;

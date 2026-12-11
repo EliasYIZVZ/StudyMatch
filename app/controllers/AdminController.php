@@ -379,9 +379,202 @@ final class AdminController extends Controller
     }
 
     /**
+     * Valoraciones de tutores: listado completo para ocultarlas o volver a mostrarlas.
+     */
+    public function valoraciones()
+    {
+        $valoraciones = [];
+        $errorValoraciones = false;
+
+        try {
+            $valoraciones = (new Valoracion(Database::getConnection()))->listarParaAdmin();
+        } catch (PDOException $e) {
+            error_log('Error al cargar las valoraciones: ' . $e->getMessage());
+            $errorValoraciones = true;
+        }
+
+        $ocultas = count(array_filter($valoraciones, function ($v) {
+            return (int) $v['visible'] === 0;
+        }));
+
+        $this->renderAdmin('admin/valoraciones', [
+            'valoraciones' => $valoraciones,
+            'totalValoraciones' => count($valoraciones),
+            'valoracionesVisibles' => count($valoraciones) - $ocultas,
+            'valoracionesOcultas' => $ocultas,
+            'errorValoraciones' => $errorValoraciones,
+        ]);
+    }
+
+    /**
+     * Bandeja de consultas del formulario de contacto (las envía cualquiera, con o sin cuenta).
+     */
+    public function consultas()
+    {
+        $consultas = [];
+        $errorConsultas = false;
+
+        try {
+            $consultas = (new Consulta(Database::getConnection()))->listarParaAdmin();
+        } catch (PDOException $e) {
+            error_log('Error al cargar las consultas: ' . $e->getMessage());
+            $errorConsultas = true;
+        }
+
+        $sinLeer = count(array_filter($consultas, function ($c) {
+            return (int) $c['leida'] === 0;
+        }));
+
+        $this->renderAdmin('admin/consultas', [
+            'consultas' => $consultas,
+            'totalConsultas' => count($consultas),
+            'consultasSinLeer' => $sinLeer,
+            'consultasLeidas' => count($consultas) - $sinLeer,
+            'errorConsultas' => $errorConsultas,
+            'maxListado' => Consulta::MAX_LISTADO,
+        ]);
+    }
+
+    /**
+     * Marca una consulta como leída o no leída, o todas como leídas (JSON).
+     * accion: leida | no_leida (con id_consulta) | todas_leidas.
+     */
+    public function estadoConsulta()
+    {
+        if (!$this->isPost()) {
+            $this->redirect('index.php?r=admin-consultas');
+            return;
+        }
+
+        $accion = isset($_POST['accion']) && is_string($_POST['accion']) ? trim($_POST['accion']) : '';
+
+        try {
+            $consultas = new Consulta(Database::getConnection());
+
+            if ($accion === 'todas_leidas') {
+                $cambiadas = $consultas->marcarTodasLeidas();
+                $this->json(['ok' => true, 'cambiadas' => $cambiadas, 'sin_leer' => 0]);
+                return;
+            }
+
+            $id = $this->idConsultaDePost();
+            if ($id === false || !in_array($accion, ['leida', 'no_leida'], true)) {
+                $this->json(['ok' => false, 'error' => 'Parámetros inválidos.']);
+                return;
+            }
+
+            if (!$consultas->marcar($id, $accion === 'leida')) {
+                $this->json(['ok' => false, 'error' => 'La consulta no existe.']);
+                return;
+            }
+
+            $this->json(['ok' => true, 'leida' => $accion === 'leida', 'sin_leer' => $consultas->contarSinLeer()]);
+        } catch (PDOException $e) {
+            error_log('Error al actualizar la consulta: ' . $e->getMessage());
+            $this->json(['ok' => false, 'error' => 'Error en la base de datos.']);
+        }
+    }
+
+    /**
+     * Elimina una consulta (JSON). Queda constancia en la auditoría.
+     */
+    public function eliminarConsulta()
+    {
+        if (!$this->isPost()) {
+            $this->redirect('index.php?r=admin-consultas');
+            return;
+        }
+
+        $id = $this->idConsultaDePost();
+        if ($id === false) {
+            $this->json(['ok' => false, 'error' => 'Parámetros inválidos.']);
+            return;
+        }
+
+        try {
+            $db = Database::getConnection();
+            $consultas = new Consulta($db);
+
+            if (!$consultas->eliminar($id)) {
+                $this->json(['ok' => false, 'error' => 'La consulta no existe.']);
+                return;
+            }
+
+            $this->registrarAuditoria($db, "Consulta de contacto #{$id} eliminada por el administrador.", 'eliminar');
+            $this->json(['ok' => true, 'sin_leer' => $consultas->contarSinLeer(), 'mensaje' => 'Consulta eliminada.']);
+        } catch (PDOException $e) {
+            error_log('Error al eliminar la consulta: ' . $e->getMessage());
+            $this->json(['ok' => false, 'error' => 'Error en la base de datos.']);
+        }
+    }
+
+    private function idConsultaDePost()
+    {
+        return isset($_POST['id_consulta']) && is_string($_POST['id_consulta'])
+            ? filter_var($_POST['id_consulta'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+    }
+    /**
+     * Oculta o vuelve a mostrar una valoración (JSON). Una valoración oculta no se
+     * lista ni cuenta en el promedio del tutor.
+     */
+    public function moderarValoracion()
+    {
+        if (!$this->isPost()) {
+            $this->redirect('index.php?r=admin-valoraciones');
+            return;
+        }
+
+        $idValoracion = isset($_POST['id_valoracion']) && is_string($_POST['id_valoracion'])
+            ? filter_var($_POST['id_valoracion'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+            : false;
+        $accion = isset($_POST['accion']) && is_string($_POST['accion']) ? trim($_POST['accion']) : '';
+
+        if ($idValoracion === false || !in_array($accion, ['ocultar', 'mostrar'], true)) {
+            $this->json(['ok' => false, 'error' => 'Parámetros inválidos.']);
+            return;
+        }
+
+        $db = Database::getConnection();
+
+        try {
+            $db->beginTransaction();
+
+            if (!(new Valoracion($db))->cambiarVisibilidad($idValoracion, $accion === 'mostrar')) {
+                $db->rollBack();
+                $this->json(['ok' => false, 'error' => 'La valoración no existe.']);
+                return;
+            }
+
+            $this->registrarAuditoria(
+                $db,
+                $accion === 'ocultar'
+                    ? "Valoración #{$idValoracion} ocultada por el administrador."
+                    : "Valoración #{$idValoracion} vuelta a mostrar por el administrador."
+            );
+            $db->commit();
+
+            $this->json([
+                'ok' => true,
+                'visible' => $accion === 'mostrar',
+                'mensaje' => $accion === 'ocultar'
+                    ? 'Valoración ocultada: ya no aparece en el perfil del tutor.'
+                    : 'Valoración visible otra vez en el perfil del tutor.',
+            ]);
+        } catch (PDOException $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('Error al moderar la valoración: ' . $e->getMessage());
+            $this->json(['ok' => false, 'error' => 'Error en la base de datos.']);
+        }
+    }
+
+    /**
      * Finaliza o rechaza un reporte pendiente.
      * Finalizar sanciona: inactiva al usuario reportado (alumno, tutor, dueño de la
-     * tutoría o autor del mensaje) o, si se reportó una sala, la suspende.
+     * tutoría o autor del mensaje), suspende la sala si se reportó una sala u
+     * oculta la valoración si se reportó una valoración.
      */
     public function resolverReporte()
     {
@@ -425,6 +618,10 @@ final class AdminController extends Controller
                 if ($reporte['tipo_entidad'] === 'sala') {
                     (new SalaPublica($db))->suspender($reporte['id_referencia'], "Suspendida por resolución de reporte #{$idReporte}");
                     $detalle .= " y se suspendió la sala de Discord #{$reporte['id_referencia']}";
+                } elseif ($reporte['tipo_entidad'] === 'valoracion') {
+                    // La medida es ocultar la reseña; a su autor no se lo inactiva
+                    (new Valoracion($db))->cambiarVisibilidad((int) $reporte['id_referencia'], false);
+                    $detalle .= " y se ocultó la valoración #{$reporte['id_referencia']}";
                 } elseif ($reporte['id_usuario_reportado'] !== null) {
                     $usuario = (new User($db))->cambiarEstado((int) $reporte['id_usuario_reportado'], 'inactivo');
                     $detalle .= $usuario !== false
@@ -440,7 +637,9 @@ final class AdminController extends Controller
                 'ok' => true,
                 'nuevoEstado' => $nuevoEstado,
                 'mensaje' => $accion === 'finalizar'
-                    ? 'Reporte finalizado y sanción aplicada con éxito.'
+                    ? ($reporte['tipo_entidad'] === 'valoracion'
+                        ? 'Reporte finalizado: la valoración quedó oculta.'
+                        : 'Reporte finalizado y sanción aplicada con éxito.')
                     : 'Reporte rechazado y desestimado correctamente.',
             ]);
         } catch (PDOException $e) {
@@ -478,9 +677,17 @@ final class AdminController extends Controller
         $data['adminEmail'] = isset($_SESSION['correo_usuario']) ? $_SESSION['correo_usuario'] : '';
         $data['adminRol'] = 'Superadmin';
 
-        $data['menuAdmin'] = ['usuarios' => 0, 'materias' => 0, 'salas' => 0, 'reportes' => 0];
+        $data['menuAdmin'] = ['usuarios' => 0, 'materias' => 0, 'salas' => 0, 'reportes' => 0, 'consultas' => 0];
         try {
-            $data['menuAdmin'] = (new MetricasAdmin(Database::getConnection()))->contadoresMenu();
+            $db = Database::getConnection();
+            $data['menuAdmin'] = (new MetricasAdmin($db))->contadoresMenu() + ['consultas' => 0];
+
+            // Aparte: si la migración de consultas todavía no se aplicó, el resto del menú sigue funcionando
+            try {
+                $data['menuAdmin']['consultas'] = (new Consulta($db))->contarSinLeer();
+            } catch (PDOException $e) {
+                error_log('No se pudo contar las consultas sin leer: ' . $e->getMessage());
+            }
         } catch (PDOException $e) {
             error_log('Error al cargar los contadores del menú de administración: ' . $e->getMessage());
         }

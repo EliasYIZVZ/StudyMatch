@@ -131,7 +131,7 @@ $scriptsExtra = ['public/js/buscador-cards.js', 'public/js/salas-publicas.js?v=2
 
       <!-- Estado vacío: ningún filtro coincide -->
       <div id="buscadorSinResultados" class="text-center py-5 d-none">
-        <div class="avatar-circle mx-auto mb-3 bg-light text-secondary fs-3" style="width: 64px; height: 64px;">
+        <div class="avatar-circle avatar-vacio mx-auto mb-3 fs-3" style="width: 64px; height: 64px;">
           <i class="bi bi-search"></i>
         </div>
         <h5 class="fw-bold text-dark">No se encontraron salas con esos criterios</h5>
@@ -147,7 +147,7 @@ $scriptsExtra = ['public/js/buscador-cards.js', 'public/js/salas-publicas.js?v=2
   <div class="modal fade" id="modalSala" tabindex="-1" aria-labelledby="modalSalaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content rounded-4 border-0 shadow-lg">
-        <form method="POST" action="index.php?r=guardar-sala" id="formSala">
+        <form method="POST" action="index.php?r=guardar-sala" id="formSala"><?= Csrf::campo() ?>
           <input type="hidden" name="rol" value="<?= $rol ?>">
           <div class="modal-header border-bottom px-4 pt-4 pb-3">
             <div class="d-flex align-items-center gap-2">
@@ -195,7 +195,7 @@ $scriptsExtra = ['public/js/buscador-cards.js', 'public/js/salas-publicas.js?v=2
   <div class="modal fade" id="modalEliminarSala" tabindex="-1" aria-labelledby="modalEliminarSalaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content rounded-4 border-0 shadow-lg">
-        <form method="POST" action="index.php?r=eliminar-sala">
+        <form method="POST" action="index.php?r=eliminar-sala"><?= Csrf::campo() ?>
           <input type="hidden" name="rol" value="<?= $rol ?>">
           <input type="hidden" name="id_sala" id="eliminarSalaId" value="">
           <div class="modal-body p-4 text-center">

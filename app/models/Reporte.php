@@ -11,7 +11,7 @@
  */
 final class Reporte
 {
-    const TIPOS = ['sala', 'tutoria', 'mensaje', 'tutor', 'alumno'];
+    const TIPOS = ['sala', 'tutoria', 'mensaje', 'tutor', 'alumno', 'valoracion'];
 
     /** Motivos que se ofrecen (y se aceptan) para cada tipo de reporte. */
     const MOTIVOS = [
@@ -40,6 +40,7 @@ final class Reporte
             'Inasistencia sin previo aviso',
             'Trato irrespetuoso o conducta inapropiada',
             'Incumplimiento de lo acordado',
+            'La tutoría no me resultó útil',
             'Perfil falso o información engañosa',
             'Otro motivo',
         ],
@@ -48,6 +49,13 @@ final class Reporte
             'Trato irrespetuoso o conducta inapropiada',
             'Incumplimiento de pago o de lo acordado',
             'Perfil falso o información engañosa',
+            'Otro motivo',
+        ],
+        'valoracion' => [
+            'Lenguaje ofensivo o acoso',
+            'Información falsa o difamatoria',
+            'Spam o publicidad',
+            'Valoración de alguien que no tomó la tutoría',
             'Otro motivo',
         ],
     ];
@@ -59,6 +67,7 @@ final class Reporte
         'mensaje' => 'Mensaje',
         'tutor'   => 'Tutor',
         'alumno'  => 'Alumno',
+        'valoracion' => 'Valoración',
     ];
 
     const MAX_DESCRIPCION = 1000;
@@ -265,6 +274,34 @@ final class Reporte
                     'responsable' => $id,
                     'evidencia' => $this->evidenciaDeUsuario('Alumno', $usuario),
                 ];
+
+            case 'valoracion':
+                // Cualquier usuario puede reportar una valoración visible; el responsable
+                // es su autor (así nadie reporta su propia valoración).
+                $statement = $this->database->prepare(
+                    'SELECT v.puntaje, v.comentario, v.fecha, v.id_alumno,
+                            a.nombre_usuario AS alumno, t.nombre_usuario AS tutor
+                     FROM valoracion_tutor v
+                     JOIN usuarios a ON a.id_usuario = v.id_alumno
+                     JOIN usuarios t ON t.id_usuario = v.id_tutor
+                     WHERE v.id_valoracion = :id AND v.visible = 1'
+                );
+                $statement->execute(['id' => $id]);
+                $fila = $statement->fetch(PDO::FETCH_ASSOC);
+                if (!$fila) {
+                    return $this->error('La valoración ya no está disponible.');
+                }
+
+                return [
+                    'responsable' => (int) $fila['id_alumno'],
+                    'evidencia' => [
+                        'Valoración de' => $fila['alumno'],
+                        'Tutor valorado' => $fila['tutor'],
+                        'Puntaje' => $fila['puntaje'] . ' de 5',
+                        'Comentario' => ($fila['comentario'] !== null && $fila['comentario'] !== '') ? $fila['comentario'] : '(sin comentario)',
+                        'Fecha' => Vista::fecha($fila['fecha']),
+                    ],
+                ];
         }
 
         return $this->error('El reporte enviado no es válido.');
@@ -372,6 +409,10 @@ final class Reporte
                 $elemento = 'Mensaje de ' . $reportado;
                 $sub = 'Mensaje de un chat de tutoría';
                 break;
+            case 'valoracion':
+                $elemento = 'Valoración de ' . $reportado;
+                $sub = 'Sobre ' . (isset($evidencia['Tutor valorado']) ? $evidencia['Tutor valorado'] : 'un tutor');
+                break;
             default:
                 $elemento = $elemento ?: $reportado;
                 $sub = $row['reportado_correo'] ?: self::ETIQUETAS[$tipo];
@@ -431,7 +472,8 @@ final class Reporte
                     COALESCE(SUM(tipo_entidad = 'tutoria'), 0) AS tutoria,
                     COALESCE(SUM(tipo_entidad = 'mensaje'), 0) AS mensaje,
                     COALESCE(SUM(tipo_entidad = 'tutor'), 0)   AS tutor,
-                    COALESCE(SUM(tipo_entidad = 'alumno'), 0)  AS alumno
+                    COALESCE(SUM(tipo_entidad = 'alumno'), 0)  AS alumno,
+                    COALESCE(SUM(tipo_entidad = 'valoracion'), 0) AS valoracion
              FROM reportes"
         )->fetch(PDO::FETCH_ASSOC);
 

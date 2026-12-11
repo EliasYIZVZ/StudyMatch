@@ -39,19 +39,30 @@ $textoBusqueda = mb_strtolower(implode(' ', array_merge(
 <div class="col-md-6 col-xl-4 buscador-item"
      data-materias="<?= Vista::e(implode(',', array_keys($tutor['materias']))) ?>"
      data-orden="<?= (int) $posicion ?>"
+     data-valoracion="<?= !empty($tutor['valoracion']) ? Vista::e((string) $tutor['valoracion']['promedio']) : '0' ?>"
+     data-valoraciones="<?= !empty($tutor['valoracion']) ? (int) $tutor['valoracion']['total'] : 0 ?>"
      data-busqueda="<?= Vista::e($textoBusqueda) ?>">
   <article class="tutor-result-card p-4 h-100 d-flex flex-column justify-content-between">
     <div>
       <!-- Tutor: avatar, nombre, carrera y año -->
-      <div class="d-flex align-items-center gap-3 mb-3">
+      <?php $urlPerfil = 'index.php?r=perfil-tutor&amp;id=' . (int) $tutor['id_usuario']; ?>
+      <a href="<?= $urlPerfil ?>" class="d-flex align-items-center gap-3 mb-3 text-decoration-none"
+         title="Ver el perfil de <?= Vista::e($tutor['nombre']) ?>">
         <?= Vista::avatar($tutor['nombre'], $tutor['foto']) ?>
         <div class="min-w-0">
           <h3 class="h6 fw-bold mb-0 text-dark text-truncate"><?= Vista::e($tutor['nombre']) ?></h3>
           <?php if (!empty($perfilTutor)): ?>
             <small class="text-secondary d-block"><?= Vista::e(implode(' • ', $perfilTutor)) ?></small>
           <?php endif; ?>
+          <?php if (!empty($tutor['valoracion'])): ?>
+            <small class="d-flex align-items-center gap-1 text-secondary">
+              <?= Vista::estrellas($tutor['valoracion']['promedio']) ?>
+              <strong class="text-dark"><?= Vista::e(Vista::puntaje($tutor['valoracion']['promedio'])) ?></strong>
+              <span>(<?= (int) $tutor['valoracion']['total'] ?>)</span>
+            </small>
+          <?php endif; ?>
         </div>
-      </div>
+      </a>
 
       <!-- Materias que enseña -->
       <p class="text-secondary small fw-semibold mb-2">
@@ -92,6 +103,10 @@ $textoBusqueda = mb_strtolower(implode(' ', array_merge(
           </span>
         <?php endif; ?>
       </div>
+
+      <a href="<?= $urlPerfil ?>" class="btn btn-outline-primary rounded-pill btn-sm fw-semibold w-100 mt-3 d-inline-flex align-items-center justify-content-center gap-2">
+        <i class="bi bi-person-lines-fill"></i> Ver perfil y tutorías
+      </a>
 
       <?php if (!empty($tutor['id_usuario'])): ?>
         <div class="text-center mt-2">

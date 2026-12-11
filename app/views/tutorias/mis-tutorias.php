@@ -2,8 +2,10 @@
 <?php
 /**
  * Mis tutorías: vista compartida entre los roles alumno y tutor.
- * Espera: $rol, $filtro, $cantidades, $tutorias, $noLeidosAlumno, $noLeidosTutor, $errorTutorias.
+ * Espera: $rol, $filtro, $cantidades, $tutorias, $noLeidosAlumno, $noLeidosTutor, $errorTutorias,
+ * $porValorar (tutorías finalizadas que el alumno todavía no valoró).
  */
+$idsPorValorar = array_fill_keys(array_map('intval', array_column($porValorar, 'id_solicitud')), true);
 $tituloPagina = 'Mis tutorías';
 $volver = 'mis-tutorias-' . $rol;
 $filtros = [
@@ -58,6 +60,21 @@ $sufijoFiltro = $filtro !== 'todas' ? '&amp;estado=' . Vista::e($filtro) : '';
         <?php endforeach; ?>
       </div>
 
+      <?php if ($rol === 'alumno' && !empty($porValorar)): ?>
+        <?php $cantidadPorValorar = count($porValorar); $primera = $porValorar[0]; ?>
+        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 rounded-4 shadow-sm mb-4" role="status">
+          <i class="bi bi-star-fill flex-shrink-0"></i>
+          <div class="flex-grow-1">
+            <?php if ($cantidadPorValorar === 1): ?>
+              Tu tutoría de <strong><?= Vista::e($primera['materia']) ?></strong> con <?= Vista::e($primera['tutor']) ?> terminó. ¿Cómo te fue?
+            <?php else: ?>
+              Tenés <strong><?= $cantidadPorValorar ?> tutorías finalizadas</strong> sin valorar. Tu opinión ayuda a otros alumnos a elegir tutor.
+            <?php endif; ?>
+          </div>
+          <a href="index.php?r=tutoria&amp;id=<?= (int) $primera['id_solicitud'] ?>#valoracion" class="btn btn-sm btn-warning rounded-pill px-3">Valorar<?= $cantidadPorValorar > 1 ? ' la más reciente' : '' ?></a>
+        </div>
+      <?php endif; ?>
+
       <?php if ($errorTutorias): ?>
         <div class="public-room-card p-4 p-md-5 text-center">
           <i class="bi bi-exclamation-triangle fs-1 text-warning d-block mb-2"></i>
@@ -103,6 +120,9 @@ $sufijoFiltro = $filtro !== 'todas' ? '&amp;estado=' . Vista::e($filtro) : '';
                   <div class="d-flex align-items-center gap-2 flex-wrap">
                     <h2 class="h6 fw-bold text-dark mb-0"><?= Vista::e($t['materia']) ?></h2>
                     <span class="badge rounded-pill <?= $estadoClase ?>" style="font-size: 0.7rem;"><?= Vista::e($estadoTexto) ?></span>
+                    <?php if ($rol === 'alumno' && isset($idsPorValorar[(int) $t['id_solicitud']])): ?>
+                      <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.7rem;"><i class="bi bi-star-fill me-1"></i>Sin valorar</span>
+                    <?php endif; ?>
                     <?php if ($noLeidos > 0): ?>
                       <span class="badge rounded-pill bg-danger" style="font-size: 0.7rem;"><?= $noLeidos ?> mensaje<?= $noLeidos === 1 ? '' : 's' ?> nuevo<?= $noLeidos === 1 ? '' : 's' ?></span>
                     <?php endif; ?>

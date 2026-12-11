@@ -5,6 +5,33 @@
  */
 final class OfertaTutoria
 {
+    /**
+     * Columnas y joins de una oferta tal como la ve un alumno (con los datos del
+     * tutor y sus tutorías dadas). Le falta el WHERE: lo agrega cada listado.
+     */
+    private const SELECT_PARA_ALUMNO = "SELECT t.id_tutoria,
+                    t.id_tutor,
+                    t.disponibilidad,
+                    t.modalidad,
+                    t.descripcion,
+                    t.precio,
+                    t.medios_pago,
+                    t.fecha_publicacion,
+                    m.id_materia,
+                    m.nombre AS materia,
+                    u.nombre_usuario AS tutor,
+                    u.foto_usuario AS tutor_foto,
+                    u.carrera_usuario AS tutor_carrera,
+                    u.anio_cursada_usuario AS tutor_anio,
+                    (SELECT COUNT(*)
+                     FROM oferta_tutoria ot
+                     JOIN solicitud_tutoria sf ON sf.id_oferta = ot.id_tutoria
+                     WHERE ot.id_tutor = t.id_tutor
+                       AND sf.estado = 'finalizada') AS tutorias_dadas
+             FROM oferta_tutoria t
+             JOIN materia m  ON m.id_materia = t.id_materia
+             JOIN usuarios u ON u.id_usuario = t.id_tutor";
+
     private $database;
 
     public function __construct(PDO $database)
@@ -42,28 +69,7 @@ final class OfertaTutoria
             : '';
 
         $statement = $this->database->prepare(
-            "SELECT t.id_tutoria,
-                    t.id_tutor,
-                    t.disponibilidad,
-                    t.modalidad,
-                    t.descripcion,
-                    t.precio,
-                    t.medios_pago,
-                    t.fecha_publicacion,
-                    m.id_materia,
-                    m.nombre AS materia,
-                    u.nombre_usuario AS tutor,
-                    u.foto_usuario AS tutor_foto,
-                    u.carrera_usuario AS tutor_carrera,
-                    u.anio_cursada_usuario AS tutor_anio,
-                    (SELECT COUNT(*)
-                     FROM oferta_tutoria ot
-                     JOIN solicitud_tutoria sf ON sf.id_oferta = ot.id_tutoria
-                     WHERE ot.id_tutor = t.id_tutor
-                       AND sf.estado = 'finalizada') AS tutorias_dadas
-             FROM oferta_tutoria t
-             JOIN materia m  ON m.id_materia = t.id_materia
-             JOIN usuarios u ON u.id_usuario = t.id_tutor
+            self::SELECT_PARA_ALUMNO . "
              WHERE t.id_tutor <> :id_usuario
                AND t.estado = 'activa'
                AND u.estado_usuario = 'activo'
@@ -76,6 +82,25 @@ final class OfertaTutoria
             $statement->bindValue(':id_alumno', (int) $idUsuario, PDO::PARAM_INT);
         }
         $statement->bindValue(':limite', (int) $limite, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->fetchAll();
+    }
+
+    /**
+     * Ofertas activas de un tutor, para su perfil público (las más recientes primero).
+     * Mismas columnas que listarParaAlumno(), así se pueden mostrar con la misma card.
+     * No filtra por tutor activo: el perfil ya comprobó que lo es.
+     */
+    public function listarActivasDeTutor($idTutor)
+    {
+        $statement = $this->database->prepare(
+            self::SELECT_PARA_ALUMNO . "
+             WHERE t.id_tutor = :id_tutor
+               AND t.estado = 'activa'
+             ORDER BY t.fecha_publicacion DESC, t.id_tutoria DESC"
+        );
+        $statement->bindValue(':id_tutor', (int) $idTutor, PDO::PARAM_INT);
         $statement->execute();
 
         return $statement->fetchAll();

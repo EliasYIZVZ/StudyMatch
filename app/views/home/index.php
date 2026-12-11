@@ -188,7 +188,7 @@
                 </div>
                 <?php unset($_SESSION['login_error']); ?>
               <?php endif; ?>
-              <form action="index.php?r=login" method="POST">
+              <form action="index.php?r=login" method="POST"><?= Csrf::campo() ?>
                 <!-- Campo: Correo -->
                 <div class="mb-2 text-start">
                   <label for="loginEmail" class="form-label small fw-semibold text-secondary mb-1">Correo institucional</label>

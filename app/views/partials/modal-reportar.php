@@ -106,13 +106,14 @@
     tutoria: { subtitulo: 'Tutoría a reportar:',          icono: '<i class="bi bi-journal-text text-primary"></i>' },
     mensaje: { subtitulo: 'Mensaje a reportar:',          icono: '<i class="bi bi-chat-left-text text-danger"></i>' },
     tutor:   { subtitulo: 'Tutor a reportar:',            icono: '<i class="bi bi-person-fill text-danger"></i>' },
-    alumno:  { subtitulo: 'Alumno a reportar:',           icono: '<i class="bi bi-person-fill text-danger"></i>' }
+    alumno:  { subtitulo: 'Alumno a reportar:',           icono: '<i class="bi bi-person-fill text-danger"></i>' },
+    valoracion: { subtitulo: 'Valoración a reportar:',    icono: '<i class="bi bi-star-fill text-warning"></i>' }
   };
 
   /**
    * Abre el modal de reporte configurado para lo que se reporta.
    *
-   * @param {string} tipo 'sala' | 'tutoria' | 'mensaje' | 'tutor' | 'alumno'
+   * @param {string} tipo 'sala' | 'tutoria' | 'mensaje' | 'tutor' | 'alumno' | 'valoracion'
    * @param {number} idReferencia ID de la sala, tutoría, mensaje o usuario a reportar
    * @param {string} nombreElemento Texto para mostrar en el encabezado
    */

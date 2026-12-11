@@ -66,7 +66,54 @@ final class Router
             header('Pragma: no-cache');
         }
 
+        // Todo POST debe venir de este sitio y traer el token CSRF de la sesión
+        if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST'
+            && (!Csrf::origenValido() || (!in_array($route, self::POST_SIN_TOKEN, true) && !Csrf::esValido()))) {
+            $this->rechazarPost($route, $auth);
+        }
+
         (new $controllerName())->$method();
+    }
+
+    /**
+     * POST que no llevan token porque se envían desde una página estática (public/*.html),
+     * que no puede incluirlo. Siguen sujetos a la comprobación del origen.
+     * 'contacto' es público y solo registra una consulta: no toca la cuenta de nadie.
+     */
+    private const POST_SIN_TOKEN = ['contacto'];
+
+    /**
+     * Responde a un POST sin token válido (sesión vencida, pestaña vieja o ataque CSRF):
+     * JSON si lo pidió un fetch; si no, vuelve a una página segura con un aviso.
+     */
+    private function rechazarPost($route, $auth)
+    {
+        $mensaje = 'Tu sesión venció o la solicitud no es válida. Recargá la página e intentá de nuevo.';
+
+        $esFetch = $auth === 'api' || $auth === 'admin'
+            || isset($_SERVER['HTTP_X_CSRF_TOKEN'])
+            || (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && $_SERVER['HTTP_X_REQUESTED_WITH'] === 'XMLHttpRequest');
+
+        if ($esFetch) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => false, 'error' => $mensaje]);
+            exit();
+        }
+
+        if (Session::isAuthenticated()) {
+            $_SESSION['flash'] = ['tipo' => 'error', 'mensaje' => $mensaje];
+            $destino = Session::isAdmin() ? 'index.php?r=admin' : 'index.php?r=dashboard';
+        } elseif ($route === 'registro') {
+            $_SESSION['registro_error'] = $mensaje;
+            $destino = 'index.php?r=registro';
+        } else {
+            $_SESSION['login_error'] = $mensaje;
+            $destino = 'index.php';
+        }
+
+        header('Location: ' . $destino, true, 303);
+        exit();
     }
 
     /**

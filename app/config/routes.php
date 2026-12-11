@@ -22,6 +22,7 @@ return [
     'dashboard'       => ['DashboardController', 'alumno', 'page'],
     'dashboard-tutor' => ['DashboardController', 'tutor', 'page'],
     'buscar-tutor'    => ['DashboardController', 'buscarTutor', 'page'],
+    'perfil-tutor'    => ['TutorController', 'perfil', 'page'],
 
     // Solicitudes de tutoría (solo POST)
     'solicitar-tutoria'   => ['SolicitudController', 'solicitar', 'page'],
@@ -38,6 +39,9 @@ return [
     'tutoria'          => ['TutoriaController', 'detalle', 'page'],
     'enviar-mensaje'   => ['TutoriaController', 'enviarMensaje', 'page'],
     'mensajes-tutoria' => ['TutoriaController', 'mensajes', 'api'],
+
+    // Valoración del tutor (solo POST)
+    'valorar-tutoria'  => ['ValoracionController', 'crear', 'page'],
 
     // Salas públicas de Discord (compartido entre alumno y tutor)
     'salas-publicas' => ['SalaController', 'lista', 'page'],
@@ -56,6 +60,16 @@ return [
     'admin-moderar-usuario'  => ['AdminController', 'moderarUsuario', 'admin'],
     'admin-reportes'  => ['AdminController', 'reportes', 'admin'],
     'admin-resolver-reporte' => ['AdminController', 'resolverReporte', 'admin'],
+    'admin-valoraciones'     => ['AdminController', 'valoraciones', 'admin'],
+    'admin-moderar-valoracion' => ['AdminController', 'moderarValoracion', 'admin'],
+    'admin-consultas'          => ['AdminController', 'consultas', 'admin'],
+    'admin-consulta-estado'    => ['AdminController', 'estadoConsulta', 'admin'],
+    'admin-consulta-eliminar'  => ['AdminController', 'eliminarConsulta', 'admin'],
+
+    // Avisos de actividad (campana de la barra superior)
+    'notificaciones'       => ['NotificacionController', 'resumen', 'api'],
+    'notificaciones-leer'  => ['NotificacionController', 'leer', 'api'],
+    'notificaciones-borrar' => ['NotificacionController', 'borrar', 'api'],
 
     // Reportes (usuarios registrados)
     'crear-reporte'   => ['ReporteController', 'crear', 'api'],

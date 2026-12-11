@@ -1,0 +1,32 @@
+/**
+ * STUDY MATCH • Perfil público del tutor (views/tutores/perfil.php)
+ * Complementa a dashboard.css: solo lo propio de esta página.
+ */
+
+/* Avatar grande de la cabecera (avatar-circle es de 44px) */
+.avatar-perfil {
+  width: 96px;
+  height: 96px;
+  font-size: 2rem;
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px rgba(22, 119, 200, 0.35);
+}
+
+html[data-bs-theme="dark"] body.dashboard-body .avatar-perfil {
+  box-shadow: 0 0 0 3px #334155, 0 0 0 5px rgba(96, 165, 250, 0.45);
+}
+
+/* Botones de enlaces externos: el ícono toma el color de la red */
+.perfil-enlace--linkedin > .bi-linkedin {
+  color: #0a66c2;
+}
+
+html[data-bs-theme="dark"] body.dashboard-body .perfil-enlace--linkedin > .bi-linkedin {
+  color: #70b5f9;
+}
+
+/* Descripción del tutor: respeta los saltos de línea y no se desborda con textos largos */
+.perfil-bio {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}

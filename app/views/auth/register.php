@@ -85,7 +85,7 @@
             <?php endif; ?>
 
 
-            <form action="index.php?r=registro" method="POST" class="d-flex flex-column gap-3">
+            <form action="index.php?r=registro" method="POST" class="d-flex flex-column gap-3"><?= Csrf::campo() ?>
               <div class="row g-3">
                 <div class="col-sm-6">
                   <label for="nombre_usuario" class="form-label small fw-medium text-dark mb-1">Nombre Completo</label>

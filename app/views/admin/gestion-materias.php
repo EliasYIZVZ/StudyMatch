@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <?php require APP_PATH . '/views/partials/csrf-head.php'; ?>
   <title>Study Match - Gestión de Materias y Carreras</title>
 
   <!-- Script preventivo para evitar parpadeo de modo oscuro -->
@@ -26,7 +27,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
   <!-- Estilos base compartidos de Dashboards -->
-  <link rel="stylesheet" href="public/css/dashboard.css?v=20261113_discord">
+  <link rel="stylesheet" href="public/css/dashboard.css?v=20261210_avisos3">
 
   <!-- Estilos globales de Administración (sidebar claro gris azulado / oscuro grafito) -->
   <link rel="stylesheet" href="public/css/admin-global.css?v=20261125_responsive">

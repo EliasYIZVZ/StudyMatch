@@ -5,8 +5,11 @@
  *
  * Flujo de estados:
  *   pendiente -> aceptada | rechazada  (tutor)
- *   pendiente | aceptada -> cancelada  (alumno)
+ *   pendiente -> cancelada             (alumno, retira su solicitud antes de que el tutor responda)
  *   aceptada  -> finalizada            (tutor)
+ *
+ * Una vez aceptada, la tutoría la conduce el tutor: solo él la finaliza y el alumno no puede
+ * cancelarla (si algo no anda bien, lo reporta desde el chat).
  *
  * Cada cambio de estado se hace con un UPDATE condicionado al estado actual
  * y al dueño (tutor de la oferta o alumno que la pidió), así no se puede
@@ -87,6 +90,27 @@ final class SolicitudTutoria
     }
 
     /**
+     * Ofertas de un tutor sobre las que el alumno ya tiene una solicitud vigente
+     * (pendiente o aceptada). Devuelve [id_oferta => true], para marcarlas en su perfil.
+     */
+    public function idsOfertasVigentes($idAlumno, $idTutor)
+    {
+        $statement = $this->database->prepare(
+            "SELECT s.id_oferta
+             FROM solicitud_tutoria s
+             JOIN oferta_tutoria t ON t.id_tutoria = s.id_oferta
+             WHERE s.id_alumno = :id_alumno
+               AND t.id_tutor = :id_tutor
+               AND s.estado IN ('pendiente', 'aceptada')"
+        );
+        $statement->bindValue(':id_alumno', (int) $idAlumno, PDO::PARAM_INT);
+        $statement->bindValue(':id_tutor', (int) $idTutor, PDO::PARAM_INT);
+        $statement->execute();
+
+        return array_fill_keys(array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN)), true);
+    }
+
+    /**
      * Solicitudes pendientes recibidas por un tutor en sus ofertas (las más antiguas primero).
      */
     public function listarPendientesDeTutor($idTutor)
@@ -140,7 +164,8 @@ final class SolicitudTutoria
     }
 
     /**
-     * El alumno cancela su solicitud pendiente o aceptada. Devuelve true si se canceló.
+     * El alumno retira su solicitud mientras está pendiente. Devuelve true si se canceló.
+     * Con la solicitud ya aceptada no puede cancelarla: la finaliza el tutor.
      */
     public function cancelarComoAlumno($idSolicitud, $idAlumno)
     {
@@ -149,7 +174,7 @@ final class SolicitudTutoria
              SET estado = 'cancelada', fecha_actualizacion = CURRENT_TIMESTAMP
              WHERE id_solicitud = :id_solicitud
                AND id_alumno = :id_alumno
-               AND estado IN ('pendiente', 'aceptada')"
+               AND estado = 'pendiente'"
         );
         $statement->bindValue(':id_solicitud', (int) $idSolicitud, PDO::PARAM_INT);
         $statement->bindValue(':id_alumno', (int) $idAlumno, PDO::PARAM_INT);

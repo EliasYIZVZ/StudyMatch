@@ -19,6 +19,7 @@ final class UsuarioController extends Controller
             $database = Database::getConnection();
             $user = (new User($database))->findById(Session::userId());
             $carreras = (new Materia($database))->listarCarrerasActivas();
+            $enlaces = $this->enlacesDe($database, Session::userId());
         } catch (PDOException $exception) {
             error_log('Error al cargar el usuario de la sesión: ' . $exception->getMessage());
             $this->json(['error' => 'No se pudo cargar el usuario.'], 500);
@@ -29,7 +30,7 @@ final class UsuarioController extends Controller
             $this->json(['error' => 'No se encontró el usuario de la sesión.'], 401);
         }
 
-        $datos = $this->datosPublicos($user);
+        $datos = $this->datosPublicos($user, $enlaces);
         $datos['carreras'] = $carreras;
         $this->json($datos);
     }
@@ -72,6 +73,27 @@ final class UsuarioController extends Controller
             $this->json(['error' => 'La descripción puede tener hasta ' . self::MAX_BIO . ' caracteres.'], 422);
         }
 
+        // Enlaces externos: tipo => URL normalizada, o null para quitarlo. Los que el
+        // formulario no envía no se tocan.
+        $enlaces = [];
+        foreach (EnlaceUsuario::TIPOS as $tipo => $info) {
+            if (!isset($_POST[$tipo]) || !is_string($_POST[$tipo])) {
+                continue;
+            }
+
+            $valor = $texto($tipo);
+            if ($valor === '') {
+                $enlaces[$tipo] = null;
+                continue;
+            }
+
+            $url = EnlaceUsuario::normalizarUrl($tipo, $valor);
+            if ($url === null) {
+                $this->json(['error' => 'El enlace de ' . $info['etiqueta'] . ' no es válido. Pegá la dirección de tu perfil, por ejemplo ' . $info['ejemplo'] . '.'], 422);
+            }
+            $enlaces[$tipo] = $url;
+        }
+
         $idUsuario = Session::userId();
 
         try {
@@ -89,6 +111,17 @@ final class UsuarioController extends Controller
                 $this->json(['error' => 'Elegí una carrera de la lista.'], 422);
             }
 
+            // Solo se escriben los enlaces que cambiaron: guardar el perfil sin tocarlos no depende de su tabla
+            $actuales = $this->enlacesDe($database, $idUsuario);
+            $cambiados = [];
+            foreach ($enlaces as $tipo => $url) {
+                if ((string) $url !== (isset($actuales[$tipo]) ? $actuales[$tipo] : '')) {
+                    $cambiados[$tipo] = $url;
+                }
+            }
+
+            // Datos y enlaces se guardan juntos: o se guarda todo o no se guarda nada
+            $database->beginTransaction();
             $usuarios->actualizarPerfil(
                 $idUsuario,
                 $nombre,
@@ -97,10 +130,18 @@ final class UsuarioController extends Controller
                 $discord === '' ? null : $discord,
                 $bio === '' ? null : $bio
             );
+            if (!empty($cambiados)) {
+                (new EnlaceUsuario($database))->guardarDeUsuario($idUsuario, $cambiados);
+            }
+            $database->commit();
 
             $this->registrarAuditoria($database, $idUsuario);
             $actualizado = $usuarios->findById($idUsuario);
+            $enlacesGuardados = $this->enlacesDe($database, $idUsuario);
         } catch (PDOException $exception) {
+            if (isset($database) && $database->inTransaction()) {
+                $database->rollBack();
+            }
             error_log('Error al guardar el perfil: ' . $exception->getMessage());
             $this->json(['error' => 'No se pudo guardar el perfil. Intentá nuevamente.'], 500);
         }
@@ -108,15 +149,37 @@ final class UsuarioController extends Controller
         // El nombre también vive en la sesión (lo usan otras pantallas)
         $_SESSION['nombre_usuario'] = $actualizado['nombre_usuario'];
 
-        $datos = $this->datosPublicos($actualizado);
+        $datos = $this->datosPublicos($actualizado, $enlacesGuardados);
         $datos['carreras'] = $carreras;
         $this->json(['ok' => true, 'usuario' => $datos]);
     }
 
-    /** Datos del usuario que se envían al navegador (nunca la contraseña). */
-    private function datosPublicos(array $user)
+    /**
+     * Enlaces externos del usuario. Si no se pueden leer (por ejemplo, falta aplicar
+     * la migración de la tabla) se registra el error y se sigue sin ellos: el resto
+     * del perfil tiene que seguir funcionando.
+     */
+    private function enlacesDe(PDO $database, $idUsuario)
     {
+        try {
+            return (new EnlaceUsuario($database))->listarDeUsuario($idUsuario);
+        } catch (PDOException $exception) {
+            error_log('No se pudieron leer los enlaces del perfil: ' . $exception->getMessage());
+            return [];
+        }
+    }
+
+    /** Datos del usuario que se envían al navegador (nunca la contraseña). */
+    private function datosPublicos(array $user, array $enlaces = [])
+    {
+        // Un valor por cada tipo admitido ('' si no cargó ese enlace)
+        $enlacesPorTipo = [];
+        foreach (array_keys(EnlaceUsuario::TIPOS) as $tipo) {
+            $enlacesPorTipo[$tipo] = isset($enlaces[$tipo]) ? $enlaces[$tipo] : '';
+        }
+
         return [
+            'enlaces' => $enlacesPorTipo,
             'nombre' => $user['nombre_usuario'],
             'email' => $user['correo_usuario'],
             'carrera' => $user['carrera_usuario'],

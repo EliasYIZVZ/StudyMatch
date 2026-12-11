@@ -27,9 +27,12 @@ final class TutoriaController extends Controller
         $comoAlumno = [];
         $comoTutor = [];
         $errorTutorias = false;
+        $porValorar = [];
 
         try {
-            $solicitudes = new SolicitudTutoria(Database::getConnection());
+            $database = Database::getConnection();
+            $solicitudes = new SolicitudTutoria($database);
+            $porValorar = (new Valoracion($database))->pendientesDeAlumno(Session::userId());
             $comoAlumno = $solicitudes->listarComoAlumno(Session::userId());
             $comoTutor = $solicitudes->listarComoTutor(Session::userId());
         } catch (PDOException $exception) {
@@ -62,6 +65,7 @@ final class TutoriaController extends Controller
             'noLeidosAlumno' => array_sum(array_column($comoAlumno, 'no_leidos')),
             'noLeidosTutor' => array_sum(array_column($comoTutor, 'no_leidos')),
             'errorTutorias' => $errorTutorias,
+            'porValorar' => $porValorar,
         ]);
     }
 
@@ -97,7 +101,22 @@ final class TutoriaController extends Controller
 
         $rol = (int) $tutoria['id_tutor'] === $idUsuario ? 'tutor' : 'alumno';
 
+        // Valoración del alumno (solo existe con la tutoría finalizada). Aparte del resto:
+        // si no se puede leer, el detalle se muestra igual, sin ese bloque.
+        $valoracion = false;
+        $valoracionDisponible = false;
+        if ($tutoria['estado'] === 'finalizada') {
+            try {
+                $valoracion = (new Valoracion($database))->buscarDeSolicitud($idSolicitud);
+                $valoracionDisponible = true;
+            } catch (PDOException $exception) {
+                error_log('Error al cargar la valoración de la tutoría: ' . $exception->getMessage());
+            }
+        }
+
         $this->render('tutorias/detalle', [
+            'valoracion' => $valoracion,
+            'valoracionDisponible' => $valoracionDisponible,
             'tutoria' => $tutoria,
             'rol' => $rol,
             'mensajes' => $mensajes,

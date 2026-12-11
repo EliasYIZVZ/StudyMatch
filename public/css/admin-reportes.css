@@ -155,12 +155,14 @@ main .card {
 .tipo-mensaje  { background: #fef3c7; color: #92400e; border-color: #fde68a; }
 .tipo-tutor    { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
 .tipo-alumno   { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+.tipo-valoracion { background: #fef9c3; color: #854d0e; border-color: #fde68a; }
 
 [data-bs-theme="dark"] .tipo-sala     { background: rgba(99, 102, 241, 0.2);  color: #c7d2fe; border-color: rgba(165, 180, 252, 0.3); }
 [data-bs-theme="dark"] .tipo-tutoria  { background: rgba(6, 182, 212, 0.16);  color: #a5f3fc; border-color: rgba(103, 232, 249, 0.28); }
 [data-bs-theme="dark"] .tipo-mensaje  { background: rgba(245, 158, 11, 0.16); color: #fde68a; border-color: rgba(252, 211, 77, 0.28); }
 [data-bs-theme="dark"] .tipo-tutor    { background: rgba(34, 197, 94, 0.14);  color: #bbf7d0; border-color: rgba(134, 239, 172, 0.26); }
 [data-bs-theme="dark"] .tipo-alumno   { background: rgba(59, 130, 246, 0.16); color: #bfdbfe; border-color: rgba(147, 197, 253, 0.28); }
+[data-bs-theme="dark"] .tipo-valoracion { background: rgba(234, 179, 8, 0.16); color: #fef08a; border-color: rgba(253, 224, 71, 0.28); }
 
 /* Etiqueta de estado del reporte */
 .badge-estado {

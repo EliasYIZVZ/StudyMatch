@@ -31,6 +31,7 @@ final class Session
     {
         // Nuevo ID de sesión para evitar fijación de sesión.
         session_regenerate_id(true);
+        Csrf::renovar();
         $_SESSION['id_usuario'] = (int) $user['id_usuario'];
         $_SESSION['nombre_usuario'] = $user['nombre_usuario'];
         $_SESSION['correo_usuario'] = $user['correo_usuario'];

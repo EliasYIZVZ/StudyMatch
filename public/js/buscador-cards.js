@@ -6,6 +6,7 @@
  *   data-busqueda  texto en el que se busca
  *   data-materias  ids de materia separados por coma
  *   data-orden     posición por fecha (0 = la más reciente)
+ *   data-valoracion / data-valoraciones  promedio y cantidad (solo si el orden "Mejor valorados" está habilitado)
  *
  * Sin filtros se muestran "data-pagina" cards y el botón #buscadorVerMas suma
  * otra tanda; con un filtro activo se muestran todas las coincidencias.
@@ -51,6 +52,15 @@
 
     cards.slice().sort(function (a, b) {
       var diferencia = a.getAttribute('data-orden') - b.getAttribute('data-orden');
+
+      if (selectOrden.value === 'valoracion') {
+        // Mayor promedio primero; con el mismo promedio, el que tiene más valoraciones;
+        // sin valoraciones (promedio 0) al final, y de ahí en más por fecha.
+        return (b.getAttribute('data-valoracion') - a.getAttribute('data-valoracion'))
+          || (b.getAttribute('data-valoraciones') - a.getAttribute('data-valoraciones'))
+          || diferencia;
+      }
+
       return selectOrden.value === 'antiguo' ? -diferencia : diferencia;
     }).forEach(function (card) {
       grid.appendChild(card);

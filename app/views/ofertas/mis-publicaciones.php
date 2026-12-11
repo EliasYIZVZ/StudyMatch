@@ -95,7 +95,7 @@ $datosModal = function (array $oferta) {
                         data-bs-toggle="modal" data-bs-target="#modalOferta" data-oferta="<?= $datosModal($oferta) ?>">
                   <i class="bi bi-pencil me-1"></i>Editar
                 </button>
-                <form method="POST" action="index.php?r=estado-oferta">
+                <form method="POST" action="index.php?r=estado-oferta"><?= Csrf::campo() ?>
                   <input type="hidden" name="id_oferta" value="<?= (int) $oferta['id_tutoria'] ?>">
                   <?php if ($activa): ?>
                     <button type="submit" name="accion" value="pausar" class="btn btn-sm btn-outline-warning rounded-pill px-3"><i class="bi bi-pause-fill me-1"></i>Pausar</button>
@@ -122,7 +122,7 @@ $datosModal = function (array $oferta) {
   <div class="modal fade" id="modalOferta" tabindex="-1" aria-labelledby="modalOfertaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content rounded-4 border-0 shadow-lg">
-        <form method="POST" action="index.php?r=guardar-oferta" id="formOferta">
+        <form method="POST" action="index.php?r=guardar-oferta" id="formOferta"><?= Csrf::campo() ?>
           <div class="modal-header border-bottom px-4 pt-4 pb-3">
             <div class="d-flex align-items-center gap-2">
               <div class="bg-success-subtle text-success p-2 rounded-3"><i class="bi bi-journal-plus fs-5"></i></div>
@@ -205,7 +205,7 @@ $datosModal = function (array $oferta) {
   <div class="modal fade" id="modalEliminarOferta" tabindex="-1" aria-labelledby="modalEliminarOfertaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content rounded-4 border-0 shadow-lg">
-        <form method="POST" action="index.php?r=estado-oferta">
+        <form method="POST" action="index.php?r=estado-oferta"><?= Csrf::campo() ?>
           <input type="hidden" name="id_oferta" id="eliminarOfertaId" value="">
           <input type="hidden" name="accion" value="eliminar">
           <div class="modal-body p-4 text-center">

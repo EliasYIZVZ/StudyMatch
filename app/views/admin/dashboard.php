@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <?php require APP_PATH . '/views/partials/csrf-head.php'; ?>
   <title>Study Match - Panel de Administración</title>
 
   <!-- Script preventivo para evitar parpadeo de modo oscuro -->
@@ -26,7 +27,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
   <!-- Estilos base compartidos de Dashboards -->
-  <link rel="stylesheet" href="public/css/dashboard.css?v=20261113_discord">
+  <link rel="stylesheet" href="public/css/dashboard.css?v=20261210_avisos3">
 
   <!-- Estilos globales de Administración (sidebar claro gris azulado / oscuro grafito) -->
   <link rel="stylesheet" href="public/css/admin-global.css?v=20261125_responsive">
@@ -131,6 +132,22 @@
           </div>
         </div>
       </div>
+
+      <!-- AVISO: consultas del formulario de contacto sin leer ($menuAdmin lo arma AdminController::renderAdmin) -->
+      <?php $consultasSinLeer = isset($menuAdmin['consultas']) ? (int) $menuAdmin['consultas'] : 0; ?>
+      <?php if ($consultasSinLeer > 0): ?>
+        <a href="index.php?r=admin-consultas" id="avisoConsultas"
+           class="alert alert-info border-0 shadow-sm rounded-4 d-flex align-items-center gap-3 mb-4 text-decoration-none">
+          <i class="bi bi-envelope-exclamation-fill fs-3 flex-shrink-0"></i>
+          <div class="flex-grow-1">
+            <div class="fw-bold">
+              <?= $consultasSinLeer === 1 ? 'Tenés 1 consulta sin leer' : 'Tenés ' . $consultasSinLeer . ' consultas sin leer' ?>
+            </div>
+            <div class="small">Personas que escribieron desde la página de contacto están esperando una respuesta.</div>
+          </div>
+          <span class="btn btn-info btn-sm rounded-pill px-3 fw-semibold flex-shrink-0">Ver consultas <i class="bi bi-arrow-right ms-1"></i></span>
+        </a>
+      <?php endif; ?>
 
       <!-- ====================================================================
            1. TARJETAS DE RESUMEN (KPIS ENLAZABLES) • datos reales de la BD

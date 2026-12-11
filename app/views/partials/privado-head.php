@@ -5,6 +5,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <?php require APP_PATH . '/views/partials/csrf-head.php'; ?>
   <title>Study Match - <?= Vista::e($tituloPagina) ?></title>
   <script>
     (function() {
@@ -23,7 +24,10 @@
   <!-- Bootstrap Icons -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <!-- Estilos del Dashboard -->
-  <link rel="stylesheet" href="public/css/dashboard.css?v=20261113_discord">
+  <link rel="stylesheet" href="public/css/dashboard.css?v=20261210_avisos3">
   <!-- Pop-up simple (avisos y confirmaciones en lugar de alert/confirm) -->
   <link rel="stylesheet" href="public/css/popup-simple.css?v=20261113">
+  <?php foreach (isset($estilosExtra) ? $estilosExtra : [] as $estilo): ?>
+  <link rel="stylesheet" href="<?= Vista::e($estilo) ?>">
+  <?php endforeach; ?>
 </head>

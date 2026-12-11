@@ -1,0 +1,57 @@
+/**
+ * STUDY MATCH • Selector de estrellas para valorar una tutoría (views/tutorias/detalle.php)
+ *
+ * Son radios reales (accesibles con teclado y lectores de pantalla) ocultos a la vista;
+ * las estrellas son sus etiquetas. Van en el HTML de la 5 a la 1 y se muestran al revés
+ * (row-reverse), así "las anteriores" en el DOM son las de menor puntaje y el selector
+ * ~ pinta de la 1 hasta la elegida.
+ */
+.estrellas-input {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.estrellas-input label {
+  font-size: 1.75rem;
+  line-height: 1;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: color 0.12s ease, transform 0.12s ease;
+}
+
+.estrellas-input label:hover,
+.estrellas-input label:hover ~ label,
+.estrellas-input input:checked ~ label {
+  color: #f59e0b;
+}
+
+.estrellas-input label:hover {
+  transform: scale(1.12);
+}
+
+.estrellas-input input:focus-visible + label {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+html[data-bs-theme="dark"] body.dashboard-body .estrellas-input label {
+  color: #475569;
+}
+
+html[data-bs-theme="dark"] body.dashboard-body .estrellas-input label:hover,
+html[data-bs-theme="dark"] body.dashboard-body .estrellas-input label:hover ~ label,
+html[data-bs-theme="dark"] body.dashboard-body .estrellas-input input:checked ~ label {
+  color: #fbbf24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estrellas-input label {
+    transition: none;
+  }
+}

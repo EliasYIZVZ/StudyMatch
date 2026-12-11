@@ -96,4 +96,35 @@ final class MensajeTutoria
 
         return (int) $statement->fetchColumn();
     }
+    /**
+     * Mensajes sin leer del usuario agrupados por tutoría (los más recientes primero),
+     * para la campana de avisos.
+     */
+    public function noLeidosPorTutoria($idUsuario)
+    {
+        $statement = $this->database->prepare(
+            'SELECT s.id_solicitud,
+                    COUNT(*) AS cantidad,
+                    m.nombre AS materia,
+                    emisor.nombre_usuario AS emisor,
+                    MAX(mt.id_mensaje) AS ultimo
+             FROM mensaje_tutoria mt
+             JOIN solicitud_tutoria s ON s.id_solicitud = mt.id_solicitud
+             JOIN oferta_tutoria t    ON t.id_tutoria = s.id_oferta
+             JOIN materia m           ON m.id_materia = t.id_materia
+             JOIN usuarios emisor     ON emisor.id_usuario = mt.id_emisor
+             WHERE mt.leido = 0
+               AND mt.id_emisor <> :id_emisor
+               AND (s.id_alumno = :id_alumno OR t.id_tutor = :id_tutor)
+             GROUP BY s.id_solicitud, m.nombre, emisor.nombre_usuario
+             ORDER BY ultimo DESC
+             LIMIT 20'
+        );
+        $statement->bindValue(':id_emisor', (int) $idUsuario, PDO::PARAM_INT);
+        $statement->bindValue(':id_alumno', (int) $idUsuario, PDO::PARAM_INT);
+        $statement->bindValue(':id_tutor', (int) $idUsuario, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->fetchAll();
+    }
 }

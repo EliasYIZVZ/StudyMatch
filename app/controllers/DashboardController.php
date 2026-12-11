@@ -141,6 +141,19 @@ final class DashboardController extends Controller
                 $tutores[$idTutor]['precios'][] = (float) $oferta['precio'];
             }
             $materias = $this->materiasDeOfertas($ofertas);
+
+            // Valoración promedio de cada tutor (una sola consulta). Si no se puede leer,
+            // las cards se muestran igual, sin estrellas.
+            try {
+                $resumenes = (new Valoracion(Database::getConnection()))->resumenDeTutores(array_keys($tutores));
+                foreach ($resumenes as $idTutor => $resumen) {
+                    if (isset($tutores[$idTutor])) {
+                        $tutores[$idTutor]['valoracion'] = $resumen;
+                    }
+                }
+            } catch (PDOException $exception) {
+                error_log('Error al cargar las valoraciones de los tutores: ' . $exception->getMessage());
+            }
         } catch (PDOException $exception) {
             error_log('Error al cargar la búsqueda de tutores: ' . $exception->getMessage());
             $errorOfertas = true;

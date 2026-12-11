@@ -49,7 +49,7 @@ $iniciales = function ($nombre) {
           </span>
         </div>
       </div>
-      <form method="POST" action="index.php?r=responder-solicitud" class="d-flex align-items-center gap-2 ms-auto">
+      <form method="POST" action="index.php?r=responder-solicitud" class="d-flex align-items-center gap-2 ms-auto"><?= Csrf::campo() ?>
         <input type="hidden" name="id_solicitud" value="<?= (int) $solicitud['id_solicitud'] ?>">
         <button type="submit" name="accion" value="rechazar" class="btn btn-sm btn-outline-secondary rounded-pill px-3">Rechazar</button>
         <button type="submit" name="accion" value="aceptar" class="btn btn-sm btn-success rounded-pill px-3 fw-semibold shadow-sm">

@@ -17,7 +17,7 @@ Plataforma web de tutorías entre estudiantes de la UTN (FRH). Proyecto en PHP p
 3. Crear la base de datos ejecutando `sql/studymatch_db.sql` (desde phpMyAdmin o la consola de MySQL).
    - **Atención:** el script borra y vuelve a crear todas las tablas, así que se pierden los datos que hubiera.
    - Opcional: `sql/datos_oferta_tutoria.sql` carga materias, tutores y ofertas de prueba.
-   - Si tu base ya existía antes de la foto de perfil, ejecutá una sola vez `sql/migracion_002_foto_usuario.sql` (no borra datos).
+   - **Si ya tenés una base con datos** y no querés perderlos, no vuelvas a correr este script: ejecutá `sql\migrar.bat`. Aplica solo las migraciones que falten (carpeta `sql/migraciones/`), una única vez cada una y sin borrar nada. `sql\migrar.bat --estado` muestra cuáles están aplicadas y cuáles pendientes sin cambiar nada.
    - PHP necesita la extensión **GD** (viene activada en MAMP) para procesar las fotos subidas.
    - Para tener un administrador, registrá una cuenta normal y después:
      ```sql
@@ -35,7 +35,38 @@ Plataforma web de tutorías entre estudiantes de la UTN (FRH). Proyecto en PHP p
    Si tu entorno es distinto, definí esas variables de entorno en lugar de cambiar el código.
 5. Abrir `http://localhost/StudyMatch/` (agregá el puerto si tu Apache no usa el 80, por ejemplo `http://localhost:8888/StudyMatch/`).
 
-> Apache tiene que permitir archivos `.htaccess` (`AllowOverride All`, que es lo habitual en MAMP). Se usan para bloquear el acceso directo a `app/` y `sql/`.
+> Apache tiene que permitir archivos `.htaccess` (`AllowOverride All`, que es lo habitual en MAMP). Se usan para bloquear el acceso directo a `app/` y `sql/`, y (con `mod_headers`) para enviar las cabeceras de seguridad de las páginas estáticas.
+
+### Migraciones de la base de datos
+
+Los cambios de estructura posteriores a la primera versión viven en `sql/migraciones/NNN_descripcion.sql` y se aplican con `sql\migrar.bat` (usa el PHP de MAMP; si tu MAMP usa otra versión: `set MAMP_PHP=8.2.14`). El programa anota cada migración aplicada en la tabla `migracion`, así que se puede correr cuantas veces haga falta: solo hace lo pendiente. Si una falla, se detiene, no la registra y muestra la sentencia y el error; al corregir la causa se vuelve a ejecutar.
+
+Para agregar una migración: crear el siguiente archivo numerado (repetible: `CREATE TABLE IF NOT EXISTS`, `MODIFY` con el mismo valor…, sin `USE`), reflejar el cambio en `studymatch_db.sql` y sumar su nombre en la sección «Migraciones aplicadas» de ese archivo. Las reglas completas están en la cabecera de `sql/migrar.php`.
+
+### Pruebas automáticas
+
+`tests\run.bat` corre toda la batería (más de 120 comprobaciones, menos de un minuto). No toca tu base real: crea una base temporal `zz_test_studymatch` con `sql/studymatch_db.sql`, levanta el servidor web integrado de PHP apuntando a ella, navega como lo haría un alumno, un tutor o un administrador, y al terminar apaga el servidor y borra la base. Se niega a trabajar con cualquier base cuyo nombre no empiece con `zz_test_`. Requiere MySQL iniciado en MAMP.
+
+```
+tests\run.bat                   # todo
+tests\run.bat --unit            # solo lo que no necesita servidor
+tests\run.bat --http            # solo las pruebas de navegación
+tests\run.bat --filtro avisos   # solo las pruebas cuyo nombre contiene el texto
+tests\run.bat --conservar       # no borra la base temporal (para investigar una falla)
+```
+
+Termina con código 0 si todo pasó y 1 si algo falló; la salida lista cada falla con lo esperado y lo recibido. Qué cubre:
+
+- `tests/unit/`: reglas de los modelos (transiciones de una tutoría, valoraciones, avisos, reportes, límite de intentos de login), validación de enlaces, token CSRF, divisor de SQL, el ejecutor de migraciones (base antigua, migración que falla, archivo editado) y chequeos de estructura (cada ruta tiene su controlador, todo formulario POST lleva el token, las migraciones están registradas en el esquema).
+- `tests/http/`: acceso por rol, CSRF y origen, login/registro, flujo completo de una tutoría (solicitud, aceptación, chat, finalización), cancelación del alumno, valoraciones, campana de avisos (incluido que no se vean ni borren avisos ajenos), reportes y moderación del administrador, publicaciones, perfil y salas de Discord. También comprueba que el servidor no registre errores de PHP.
+
+Para agregar una prueba: sumarla en el archivo del área que corresponda con `prueba('qué debe pasar', function () { ... });`. Los datos se arman con `Datos::usuario()`, `Datos::tutoria('aceptada')`, etc., y se navega con `sesionDe($usuario)->get(...)` / `->post(...)` (el token CSRF lo agrega solo). Lo ideal es agregar una prueba cada vez que se corrige un error, para que no vuelva.
+
+### Seguridad (resumen)
+
+- **CSRF:** todo POST lleva un token de la sesión (`Csrf::campo()` en los formularios; `public/js/csrf.js` lo agrega a los `fetch`). El `Router` lo verifica para todas las rutas, así que una ruta nueva queda protegida sola: solo hay que poner el campo en el formulario y `partials/csrf-head.php` en el `<head>` de la página. Única excepción: `contacto`, que se envía desde una página estática.
+- **Login:** máximo 5 intentos fallidos por correo e IP en 15 minutos (y topes por IP y por correo); la respuesta tarda lo mismo exista o no el correo.
+- **Cabeceras:** `app/core/Seguridad.php` envía CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy` y `Permissions-Policy`. Si una vista pasa a usar un recurso de otro dominio (CDN, imágenes, iframes), hay que agregarlo a la CSP de `Seguridad.php` (y a la del `.htaccess` para las páginas estáticas) o el navegador lo bloqueará.
 
 ---
 
@@ -52,7 +83,9 @@ StudyMatch/
 │   ├── core/
 │   │   ├── Router.php     # Resuelve la ruta y verifica la sesión
 │   │   ├── Controller.php # Clase base: render(), redirect(), json(), isPost()
-│   │   └── Session.php    # Inicio, login, logout y estado de la sesión
+│   │   ├── Session.php    # Inicio, login, logout y estado de la sesión
+│   │   ├── Csrf.php       # Token CSRF y verificación del origen de los POST
+│   │   └── Seguridad.php  # Cabeceras de seguridad (CSP, X-Frame-Options, etc.)
 │   ├── controllers/       # Lógica de cada sección
 │   ├── models/            # Acceso a datos (una clase por tabla)
 │   └── views/             # Plantillas PHP/HTML
@@ -66,8 +99,12 @@ StudyMatch/
 │   ├── *.html             # Páginas públicas estáticas
 │   ├── css/  js/  img/
 ├── docs/                  # Documentación y datos de prueba (bloqueada por web)
+├── tests/                 # Pruebas automáticas (tests\run.bat); bloqueada por web
 └── sql/                   # Scripts de base de datos (bloqueada por web)
-    ├── studymatch_db.sql                 # Script único de creación de la base de datos
+    ├── studymatch_db.sql                 # Creación de la base desde cero (borra lo existente)
+    ├── migrar.bat / migrar.php           # Aplica las migraciones pendientes a una base ya creada
+    ├── dividir_sentencias.php            # Separa un archivo SQL en sentencias (lo usan migrar.php y las pruebas)
+    ├── migraciones/                      # 001_…, 002_…: cambios incrementales, uno por archivo
     ├── datos_oferta_tutoria.sql          # Datos de prueba: 3 tutores con ofertas (opcional)
     └── seed_1…3_*.sql                    # Datos de prueba: tutores, administrador y usuarios sin tutorías
 ```
@@ -79,11 +116,17 @@ Tablas principales (ver `sql/studymatch_db.sql`; datos de prueba en `sql/datos_o
 | Tabla              | Modelo                   | Uso                                         |
 |--------------------|--------------------------|---------------------------------------------|
 | `usuarios`         | `app/models/User.php`    | Registro, login, datos del perfil y rol (`rol_usuario`: `usuario` / `admin`) |
-| `consultausuarios` | `app/models/Consulta.php`| Mensajes enviados desde el formulario de contacto |
+| `consultausuarios` | `app/models/Consulta.php`| Mensajes enviados desde el formulario de contacto; el administrador los lee en `admin-consultas` (columna `leida`, migración 005) |
 | `oferta_tutoria` | `app/models/OfertaTutoria.php` | Tutorías publicadas (1 a 1): materia, modalidad, disponibilidad, precio (0 = gratuita), medios de pago y estado `activa`/`pausada`. El dashboard del alumno muestra las 8 activas más recientes, sin las propias |
-| `solicitud_tutoria` | `app/models/SolicitudTutoria.php` | Un alumno pide una oferta y el tutor responde. Estados: `pendiente` → `aceptada`/`rechazada` (tutor), `pendiente`/`aceptada` → `cancelada` (alumno), `aceptada` → `finalizada` (tutor). Un alumno no puede tener dos solicitudes vigentes para la misma oferta ni pedir una oferta propia o pausada |
+| `solicitud_tutoria` | `app/models/SolicitudTutoria.php` | Un alumno pide una oferta y el tutor responde. Estados: `pendiente` → `aceptada`/`rechazada` (tutor), `pendiente` → `cancelada` (el alumno retira su solicitud; una tutoría aceptada ya no la puede cancelar), `aceptada` → `finalizada` (solo el tutor). Un alumno no puede tener dos solicitudes vigentes para la misma oferta ni pedir una oferta propia o pausada |
 | `mensaje_tutoria` | `app/models/MensajeTutoria.php` | Chat de cada tutoría. Se puede escribir solo con la solicitud `aceptada`; al finalizar (o cancelar) queda en solo lectura. Solo texto: los links `http(s)` se muestran como enlaces |
 | `materia` / `carreras` | `app/models/Materia.php` | Cada materia pertenece a una carrera (por ahora solo TUP) y puede indicar su año en el plan |
+| `valoracion_tutor` | `app/models/Valoracion.php` | Valoración (1 a 5 estrellas y comentario opcional) que el alumno deja al tutor, una sola vez, cuando el tutor finalizó la tutoría. El admin puede ocultarla (`visible = 0`): deja de verse y de contar en el promedio |
+| `enlace_usuario` | `app/models/EnlaceUsuario.php` | Enlaces externos del perfil (LinkedIn, GitHub), validados por dominio |
+| `notificacion` | `app/models/Notificacion.php` | Avisos guardados de la campana (solicitud nueva, aceptada, rechazada, cancelada y valoración recibida). Los leídos se conservan hasta que el usuario los borra; tope de unos 200 por usuario. Los avisos de mensajes sin leer y de tutorías por valorar no se guardan: se calculan en vivo |
+| `reportes` / `auditoria` | `app/models/Reporte.php` | Reportes de moderación (sala, tutoría, mensaje, tutor, alumno o valoración) y registro de las acciones del administrador. Un reporte nunca genera avisos: lo ve solo la moderación |
+| `intento_login` | `app/models/IntentoLogin.php` | Intentos fallidos de inicio de sesión, para limitar los intentos por cuenta e IP |
+| `migracion` | — (`sql/migrar.php`) | Migraciones ya aplicadas, con la huella de cada archivo |
 
 ---
 
@@ -101,12 +144,14 @@ Todas las URLs dinámicas tienen la forma `index.php?r=<ruta>`. Se definen en `a
 | `dashboard`       | `DashboardController::alumno`         | **Con sesión** | Panel del alumno |
 | `dashboard-tutor` | `DashboardController::tutor`          | **Con sesión** | Panel del tutor: resumen con métricas reales y las 3 solicitudes más antiguas sin responder |
 | `buscar-tutor`    | `DashboardController::buscarTutor`    | **Con sesión** | Búsqueda de tutores |
+| `perfil-tutor`    | `TutorController::perfil`             | **Con sesión** | Perfil de un tutor (`&id=`): sus ofertas, estadísticas, valoraciones y enlaces externos |
 | `solicitar-tutoria`   | `SolicitudController::solicitar` | **Con sesión** (POST) | El alumno solicita una oferta (`id_oferta`, `mensaje` opcional) |
 | `responder-solicitud` | `SolicitudController::responder` | **Con sesión** (POST) | El tutor acepta, rechaza o finaliza (`id_solicitud`, `accion`) |
-| `cancelar-solicitud`  | `SolicitudController::cancelar`  | **Con sesión** (POST) | El alumno cancela su solicitud (`id_solicitud`) |
+| `cancelar-solicitud`  | `SolicitudController::cancelar`  | **Con sesión** (POST) | El alumno retira su solicitud (`id_solicitud`) mientras está pendiente; una tutoría aceptada solo la finaliza el tutor |
 | `mis-publicaciones` | `OfertaController::lista`        | **Con sesión** | Ofertas propias del tutor: publicar, editar, pausar/activar y eliminar |
 | `guardar-oferta`    | `OfertaController::guardar`      | **Con sesión** (POST) | Alta (sin `id_oferta`) o edición (con `id_oferta`) de una oferta propia |
 | `estado-oferta`     | `OfertaController::cambiarEstado`| **Con sesión** (POST) | `accion=pausar|activar|eliminar`. Una oferta con solicitudes no se borra: se pausa |
+| `valorar-tutoria` | `ValoracionController::crear`         | **Con sesión** (POST) | El alumno valora al tutor de una tutoría finalizada (`id_solicitud`, `puntaje` 1 a 5, `comentario` opcional); una sola vez por tutoría |
 | `mis-tutorias`    | `TutoriaController::lista`         | **Con sesión** | Mis tutorías, con pestañas `&rol=alumno` / `&rol=tutor` y filtro `&estado=pendientes|en-curso|historial` ("Solicitudes" del menú tutor = pendientes) |
 | `tutoria`         | `TutoriaController::detalle`       | **Con sesión** | Detalle de una tutoría con su chat (`&id=`). Solo para el alumno y el tutor de esa tutoría |
 | `enviar-mensaje`  | `TutoriaController::enviarMensaje` | **Con sesión** (POST) | Envía un mensaje; responde JSON si se llama con `X-Requested-With: XMLHttpRequest` |
@@ -122,9 +167,20 @@ Todas las URLs dinámicas tienen la forma `index.php?r=<ruta>`. Se definen en `a
 | `admin-materias`  | `AdminController::materias`           | **Admin**      | Gestión de carreras y materias |
 | `admin-salas`     | `AdminController::salas`              | **Admin**      | Moderación de salas públicas |
 | `admin-reportes`  | `AdminController::reportes`           | **Admin**      | Reportes de moderación |
+| `admin-consultas` | `AdminController::consultas`          | **Admin**      | Bandeja de las consultas del formulario de contacto (de personas con o sin cuenta): leerlas, responder por correo, marcarlas leídas o eliminarlas |
+| `admin-consulta-estado` | `AdminController::estadoConsulta` | **Admin** (API) | Marca una consulta como `leida` / `no_leida` (`id_consulta`) o `todas_leidas` (POST) |
+| `admin-consulta-eliminar` | `AdminController::eliminarConsulta` | **Admin** (API) | Elimina una consulta (`id_consulta`); queda constancia en la auditoría (POST) |
 | `admin-moderar-sala` | `AdminController::moderarSala`     | **Admin** (API) | Suspender / reactivar una sala (POST) |
 | `admin-moderar-usuario` | `AdminController::moderarUsuario` | **Admin** (API) | Suspender / reactivar la cuenta de un alumno o tutor (POST) |
 | `admin-resolver-reporte` | `AdminController::resolverReporte` | **Admin** (API) | Finalizar (inactiva al usuario reportado o suspende la sala) o rechazar un reporte (POST) |
+| `admin-materia-guardar` | `AdminController::guardarMateria` | **Admin** (API) | Alta o edición de una materia (POST) |
+| `admin-materia-eliminar` | `AdminController::eliminarMateria` | **Admin** (API) | Elimina una materia (POST) |
+| `admin-carrera-guardar` | `AdminController::guardarCarrera` | **Admin** (API) | Alta o edición de una carrera (POST) |
+| `admin-valoraciones` | `AdminController::valoraciones` | **Admin** | Moderación de valoraciones de tutores |
+| `admin-moderar-valoracion` | `AdminController::moderarValoracion` | **Admin** (API) | Oculta o vuelve a mostrar una valoración (POST) |
+| `notificaciones` | `NotificacionController::resumen` | **Con sesión** (API) | Avisos de la campana: guardados y calculados en vivo; la barra superior la consulta cada 60 s |
+| `notificaciones-leer` | `NotificacionController::leer` | **Con sesión** (API, POST) | Marca un aviso (`id`) o todos como leídos |
+| `notificaciones-borrar` | `NotificacionController::borrar` | **Con sesión** (API, POST) | Borra un aviso (`id`) o `alcance=leidas` / `todas` |
 | `crear-reporte`   | `ReporteController::crear`            | **Con sesión** (API) | Reportar una sala, tutoría, mensaje, tutor o alumno (POST) |
 
 Páginas públicas estáticas (sin PHP): `public/conoce.html`, `public/quienessomos.html` y `public/contacto.html`.
@@ -214,10 +270,9 @@ En cambio, desde los `.html` de `public/` se usa `../index.php?r=...` para volve
 ## Pendientes conocidos
 
 - Algunas páginas del área privada todavía muestran datos estáticos de ejemplo.
-- **Panel admin:** todas las vistas (*Resumen*, *Usuarios*, *Materias*, *Salas públicas* y *Reportes*) leen y escriben en la base (modelos `MetricasAdmin`, `User`, `Materia`, `SalaPublica` y `Reporte`; tablas `usuarios`, `salas_publicas`, `reportes` y `auditoria`). Un reporte guarda qué se reportó (`sala`, `tutoria`, `mensaje`, `tutor` o `alumno`), el usuario responsable y una copia del contenido; al finalizarlo, el admin inactiva a ese usuario (o suspende la sala) y puede reactivarlo desde *Gestión de usuarios*. Un usuario inactivo no puede iniciar sesión y, si ya estaba conectado, el Router le cierra la sesión en su próxima petición. Las tablas nuevas están en `sql/studymatch_db.sql`; si tu base es anterior, creá `auditoria`, `reportes` y `salas_publicas` con ese script.
+- **Panel admin:** todas las vistas (*Resumen*, *Usuarios*, *Materias*, *Salas públicas*, *Valoraciones*, *Reportes* y *Consultas*) leen y escriben en la base (modelos `MetricasAdmin`, `User`, `Materia`, `SalaPublica`, `Valoracion`, `Reporte` y `Consulta`; tablas `usuarios`, `salas_publicas`, `valoracion_tutor`, `reportes`, `consultausuarios` y `auditoria`). El resumen y el menú lateral avisan cuántas consultas del formulario de contacto siguen sin leer. Un reporte guarda qué se reportó (`sala`, `tutoria`, `mensaje`, `tutor`, `alumno` o `valoracion`), el usuario responsable y una copia del contenido; al finalizarlo, el admin inactiva a ese usuario (o suspende la sala) y puede reactivarlo desde *Gestión de usuarios*. Un usuario inactivo no puede iniciar sesión y, si ya estaba conectado, el Router le cierra la sesión en su próxima petición. Todas las tablas están en `sql/studymatch_db.sql`; si tu base es anterior, actualizala con `sql\migrar.bat` (no vuelvas a correr el script completo: borra los datos).
 - El enlace "¿Olvidaste tu contraseña?" apunta a `public/recuperar.html`, que aún no existe.
 - El formulario de contacto muestra sus errores como texto plano.
-- Los formularios no tienen protección CSRF.
 
 
 

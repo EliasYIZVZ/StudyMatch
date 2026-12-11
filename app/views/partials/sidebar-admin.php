@@ -2,7 +2,7 @@
 <?php
 /**
  * Menú lateral del panel de administración (único para todas las vistas de admin).
- * Espera $sidebarAdminActivo: 'resumen' | 'usuarios' | 'materias' | 'salas' | 'reportes'.
+ * Espera $sidebarAdminActivo: 'resumen' | 'usuarios' | 'materias' | 'salas' | 'valoraciones' | 'reportes' | 'consultas'.
  * Usa $menuAdmin (contadores reales: lo agrega AdminController::renderAdmin),
  * $adminNombre y $adminRol.
  */
@@ -10,7 +10,7 @@ $activoAdmin = function ($item) use ($sidebarAdminActivo) {
     return isset($sidebarAdminActivo) && $sidebarAdminActivo === $item ? ' active' : '';
 };
 $menuAdmin = (isset($menuAdmin) && is_array($menuAdmin) ? $menuAdmin : [])
-    + ['usuarios' => 0, 'materias' => 0, 'salas' => 0, 'reportes' => 0];
+    + ['usuarios' => 0, 'materias' => 0, 'salas' => 0, 'reportes' => 0, 'consultas' => 0];
 ?>
   <aside id="mainSidebar" class="sidebar sidebar-admin d-flex flex-column justify-content-between p-3">
     <div>
@@ -62,10 +62,21 @@ $menuAdmin = (isset($menuAdmin) && is_array($menuAdmin) ? $menuAdmin : [])
           <span class="badge bg-danger text-white rounded-pill ms-auto sidebar-text" style="font-size: 0.65rem;"><span id="badgeSidebarSalas"><?= (int) $menuAdmin['salas'] ?></span> en vivo</span>
         </a>
 
+        <a href="index.php?r=admin-valoraciones" class="sidebar-link<?= $activoAdmin('valoraciones') ?>" title="Valoraciones de tutores">
+          <i class="bi bi-star fs-5 text-warning"></i>
+          <span class="sidebar-text">Valoraciones</span>
+        </a>
+
         <a href="index.php?r=admin-reportes" class="sidebar-link<?= $activoAdmin('reportes') ?>" title="Reportes y Moderación">
           <i class="bi bi-exclamation-triangle fs-5 text-warning"></i>
           <span class="sidebar-text">Reportes</span>
           <span class="badge bg-warning text-dark rounded-pill ms-auto sidebar-text fw-bold" style="font-size: 0.65rem;" id="badgeSidebarReportes"><?= (int) $menuAdmin['reportes'] ?></span>
+        </a>
+
+        <a href="index.php?r=admin-consultas" class="sidebar-link<?= $activoAdmin('consultas') ?>" title="Consultas de contacto">
+          <i class="bi bi-envelope fs-5 text-info"></i>
+          <span class="sidebar-text">Consultas</span>
+          <span class="badge bg-info text-dark rounded-pill ms-auto sidebar-text fw-bold<?= (int) $menuAdmin['consultas'] > 0 ? '' : ' d-none' ?>" style="font-size: 0.65rem;" id="badgeSidebarConsultas"><?= (int) $menuAdmin['consultas'] ?></span>
         </a>
       </nav>
     </div>

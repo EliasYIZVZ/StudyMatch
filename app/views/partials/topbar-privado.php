@@ -13,6 +13,8 @@
             <i class="theme-icon bi bi-sun-fill text-warning"></i>
           </button>
 
+          <?php require APP_PATH . '/views/partials/campana-avisos.php'; ?>
+
           <?php require APP_PATH . '/views/partials/perfil-alumno-menu.php'; ?>
         </div>
       </div>
